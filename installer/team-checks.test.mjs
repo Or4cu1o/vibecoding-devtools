@@ -95,3 +95,16 @@ test('real PATH lookup finds a runnable file by name or path and rejects the res
   assert.equal(onPath('not-runnable'), false);
   assert.equal(onPath('absent'), false);
 });
+
+test('Codex older than 0.166 cannot pair --approve-for-me with --add-dir: that agent is unavailable (#6)', () => {
+  const codex = { ...manifest, agents: [
+    { name: 'A', command: 'codex --approve-for-me -m gpt-x --add-dir ../../..' },
+    { name: 'F', command: 'codex --approve-for-me -m gpt-x' },
+  ] };
+  const at = (version) => resolveAgents(codex, tools({ codexVersion: () => `codex-cli ${version}\n` }));
+  assert.deepEqual(at('0.164.0').unavailable, [{ name: 'A',
+    reason: 'Codex 0.164.0 cannot combine --approve-for-me with --add-dir (needs 0.166.0 or later): update Codex' }]);
+  assert.equal(at('0.164.0').models.get('F'), 'gpt-x');
+  for (const version of ['0.166.0', '0.171.2', '1.0.0']) assert.deepEqual(at(version).unavailable, [], version);
+  assert.deepEqual(resolveAgents(codex, tools()).unavailable, [], 'an unreadable version does not block');
+});

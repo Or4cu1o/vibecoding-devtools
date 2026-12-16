@@ -35,6 +35,9 @@ Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https
 
 ### Fixed
 
+- `team`: a Codex older than 0.166 cannot pair `--approve-for-me` with `--add-dir` and exits at start; the install
+  now names that agent and its Codex version instead of recruiting a terminal that closes, and the `codex` reference
+  and `cli-compatibility` record the minimum and the session-only workaround (#6).
 - `team`: each Codex and Antigravity agent has a `models` list in order of preference and runs the first one its
   account lists, so a model missing from the account no longer stops the whole team. `--model <Agent>=<id>` sets one
   agent's model and `--skip-missing` recruits the others when an agent has no model (the partitura is then not saved).

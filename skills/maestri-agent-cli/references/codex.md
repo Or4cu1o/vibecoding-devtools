@@ -58,6 +58,11 @@ Verified on Codex 0.167.0, Linux (2026-11-06).
 - A recruit with a role starts in `<workspace>/.maestri/roles/<id>/`, and workspace-write covers only that folder. Add
   `--add-dir ../../..` to the command: `/status` then shows `Workspace [<workspace root>]`. A folder every Codex agent
   may write goes in `~/.codex/config.toml` as `[sandbox_workspace_write]` `writable_roots = ["<path>"]`.
+- `--add-dir` together with `--approve-for-me` needs Codex 0.166 or later. Codex 0.164 exits at start with
+  `Ignoring --add-dir (../../..) because the effective permissions do not allow additional writable roots`, and adding
+  `-s workspace-write` is refused next to `--approve-for-me`. Update Codex; until then, drop `--add-dir` and pass the
+  workspace root for that session only: `-c "sandbox_workspace_write.writable_roots=['<absolute workspace path>']"`
+  (single TOML quotes inside double quotes survive PowerShell 5.1). The `team` command checks the version.
 - `AGENTS.md` from the role folder and from the repository both load (`/status` → `Agents.md`).
 - Startup can stop on **Hooks need review** (`1 hook is new or changed`). With the ECC plugin, its `SessionStart` hook
   asked again at every start: Codex re-syncs the plugin cache on launch and the stored content hash no longer matches.
