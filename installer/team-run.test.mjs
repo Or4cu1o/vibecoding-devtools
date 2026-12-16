@@ -66,8 +66,13 @@ function fakeMaestri({ failOn } = {}) {
   return s;
 }
 
-const modelsOf = (bin) => manifest.agents.map((a) => a.command ?? '').filter((c) => c.startsWith(`${bin} `))
-  .map((c) => c.match(/(?:--model|-m) (\S+)/)[1]);
+// Every model the manifest lists for a CLI, so the fake catalog holds each agent's first choice.
+const modelsOf = (bin) => manifest.agents.filter((a) => a.command?.startsWith(`${bin} `))
+  .flatMap((a) => a.models ?? [a.command.match(/(?:--model|-m) (\S+)/)[1]]);
+const commandOf = (lines, name) => {
+  const line = lines.find((l) => l.startsWith(`maestri recruit ${name} `));
+  return line && JSON.parse(line.slice(line.indexOf('--command ') + '--command '.length));
+};
 const okTools = (over = {}) => ({
   onPath: () => true,
   codexModels: () => JSON.stringify({ models: modelsOf('codex').map((slug) => ({ slug })) }),
@@ -132,7 +137,7 @@ test('missing prerequisites stop the run before any maestri command, exit 1, all
     assert.equal(fs.existsSync(path.join(home, '.vibecoding-devtools')), false);
     const message = log.err.join('\n');
     assert.match(message, /Nothing changed\. Missing prerequisites:/);
-    for (const part of ['agy is not on PATH', 'is not in codex debug models', 'ECC is not installed']) {
+    for (const part of ['Retina: agy is not on PATH', 'not in codex debug models', 'ECC is not installed']) {
       assert.ok(message.includes(part), part);
     }
   }
@@ -184,4 +189,39 @@ test('--roles-only writes no settings file and needs no agent CLI', async (t) =>
   assert.equal(await team('--roles-only'), 0);
   assert.equal(maestri.roles.size, manifest.agents.length);
   assert.equal(fs.existsSync(path.join(home, '.vibecoding-devtools')), false);
+});
+
+test('an account without an agent\'s first model runs the next one in its list and says so', async (t) => {
+  const tools = okTools({ agyModels: () => modelsOf('agy').filter((id) => !id.includes('carbon'))
+    .map((id) => `${id}\tName`).join('\n') });
+  const { log, team } = session(t, { tools });
+  assert.equal(await team('--dry-run'), 0);
+  assert.match(commandOf(log.out, 'Forja'), /^agy --model gemini-4-hydrogen-xhigh /);
+  assert.ok(log.out.includes('Forja runs gemini-4-hydrogen-xhigh (first choice gemini-4-carbon-high).'));
+});
+
+test('an agent with no model to run stops the run with the way out; --skip-missing recruits the others', async (t) => {
+  const tools = okTools({ agyModels: () => modelsOf('agy').filter((id) => !id.startsWith('gemini-4-hydrogen-h')
+    && !id.startsWith('gemini-4-hydrogen-m')).map((id) => `${id}\tName`).join('\n') });
+  const stopped = session(t, { tools });
+  assert.equal(await stopped.team(), 1);
+  assert.deepEqual(stopped.maestri.calls, []);
+  assert.match(stopped.log.err.join('\n'), /Agents with no model to run:\n- Retina: "gemini-4-hydrogen-high", "gemini-4-hydrogen-medium" not in agy models\n.*--skip-missing/s);
+
+  const { maestri, log, team } = session(t, { tools });
+  assert.equal(await team('--skip-missing'), 0);
+  assert.equal(maestri.agents.has('Retina'), false);
+  assert.ok(maestri.agents.has('Forja') && maestri.agents.has('Vitral'));
+  assert.equal(maestri.calls.some((a) => a[0] === 'connect' && a.includes('Retina')), false);
+  assert.equal(maestri.partituras.size, 0, 'an incomplete team is not saved as the partitura');
+  assert.match(log.out.join('\n'), /Left out \(--skip-missing\), so the partitura is not saved:\n- Retina/);
+});
+
+test('--model sets one agent\'s model, and a malformed --model is a usage error', async (t) => {
+  const { log, team } = session(t);
+  assert.equal(await team('--dry-run', '--model', 'Retina=gemini-4-hydrogen-medium'), 0);
+  assert.match(commandOf(log.out, 'Retina'), /^agy --model gemini-4-hydrogen-medium /);
+  const bad = session(t);
+  assert.equal(await bad.team('--model', 'Retina'), 2);
+  assert.match(bad.log.err[0], /--model needs <Agent>=<model id>/);
 });

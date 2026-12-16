@@ -1,17 +1,15 @@
-// Read-only prerequisites of the team install: the CLIs, the models the launch commands name, and ECC in Claude Code.
+// Read-only prerequisites of the team install: the CLIs, the model each agent can run, and ECC in Claude Code.
 // Everything that touches the machine goes through `tools`, so tests inject fakes instead of running real CLIs.
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { findIn, pathDirectories } from './detect.mjs';
 
 const binaryOf = (command) => command.trim().split(/\s+/)[0];
-const modelOf = (command) => command.match(/(?:^|\s)(?:--model|-m)[ =](\S+)/)?.[1];
+export const modelOf = (command) => command.match(/(?:^|\s)(?:--model|-m)[ =](\S+)/)?.[1];
 
-// The commands the install launches: presets, and agents that carry their own command instead of a preset.
-const launchCommands = (manifest) => [
-  ...manifest.presets.map((p) => ({ label: `preset "${p.name}"`, command: p.command })),
-  ...manifest.agents.filter((a) => a.command).map((a) => ({ label: `agent "${a.name}"`, command: a.command })),
-];
+// The models an agent may run, in order of preference: its `models` list (the command holds `{model}`), or the one
+// model its command names.
+export const modelChoices = (agent) => agent.models ?? [modelOf(agent.command)].filter(Boolean);
 
 // Model ids a CLI lists: `codex debug models` prints JSON with `slug`; `agy models` prints `<id>\t<name>` lines.
 const MODEL_LISTS = {
@@ -28,32 +26,43 @@ const attempt = (what, fn) => {
   }
 };
 
-// Missing items, all together; an empty list means the run may start. `rolesOnly` creates roles and launches nothing,
-// so it needs only the maestri binary.
-export function missingPrerequisites(manifest, tools, { maestri = 'maestri', rolesOnly = false } = {}) {
-  const launches = rolesOnly ? [] : launchCommands(manifest);
-  const bins = [...new Set([maestri, ...launches.map((l) => binaryOf(l.command))])];
+const catalog = (catalogs, bin, tools) => {
+  if (!catalogs.has(bin)) {
+    const { source, read } = MODEL_LISTS[bin];
+    catalogs.set(bin, attempt(source, () => new Set(read(tools))));
+  }
+  return catalogs.get(bin);
+};
+
+// What stops the whole run, all together; an empty list means it may start: the maestri binary, the presets' CLIs and
+// models, `--model` overrides for unknown agents, and ECC when Claude Code runs. Agents are checked by resolveAgents.
+// `rolesOnly` creates roles and launches nothing, so it needs only the maestri binary.
+export function missingPrerequisites(manifest, tools, { maestri = 'maestri', rolesOnly = false,
+  overrides = new Map() } = {}) {
+  const presets = rolesOnly ? [] : manifest.presets;
+  const agentBins = rolesOnly ? [] : manifest.agents.filter((a) => a.command).map((a) => binaryOf(a.command));
+  const bins = [...new Set([maestri, ...presets.map((p) => binaryOf(p.command))])];
   const absent = new Set(bins.filter((bin) => !tools.onPath(bin)));
   const problems = [...absent].map((bin) => `${bin} is not on PATH`);
 
   const catalogs = new Map();
-  for (const { label, command } of launches) {
-    const bin = binaryOf(command);
-    const model = modelOf(command);
+  for (const preset of presets) {
+    const bin = binaryOf(preset.command);
+    const model = modelOf(preset.command);
     if (absent.has(bin) || !model || !MODEL_LISTS[bin]) continue;
-    if (!catalogs.has(bin)) {
-      const { source, read } = MODEL_LISTS[bin];
-      catalogs.set(bin, attempt(source, () => new Set(read(tools))));
-    }
-    const { value, problem } = catalogs.get(bin);
+    const { value, problem } = catalog(catalogs, bin, tools);
     if (problem) {
       if (!problems.includes(problem)) problems.push(problem);
-    } else if (!value.has(model)) {
-      problems.push(`${label}: model "${model}" is not in ${MODEL_LISTS[bin].source}`);
+    } else if (!value.has(model)) problems.push(`preset "${preset.name}": model "${model}" is not in ${MODEL_LISTS[bin].source}`);
+  }
+  for (const name of rolesOnly ? [] : overrides.keys()) {
+    if (!manifest.agents.some((a) => a.name === name && a.command)) {
+      problems.push(`--model ${name}=...: no agent named "${name}" has its own launch command`);
     }
   }
 
-  if (bins.includes('claude') && !absent.has('claude')) {
+  const claudeRuns = [...bins, ...agentBins].includes('claude');
+  if (claudeRuns && !absent.has('claude') && tools.onPath('claude')) {
     const { value, problem } = attempt('claude plugin list', () => tools.claudePlugins());
     if (problem) problems.push(problem);
     else if (!/\becc@/.test(value)) {
@@ -62,6 +71,30 @@ export function missingPrerequisites(manifest, tools, { maestri = 'maestri', rol
     }
   }
   return problems;
+}
+
+// The model each agent with its own command runs: the `--model` override, else the first of its choices that its CLI
+// lists (a CLI without a model list, such as Claude Code, takes the first). Agents whose CLI is missing, or with no
+// listed choice, go to `unavailable` with the reason.
+export function resolveAgents(manifest, tools, { overrides = new Map() } = {}) {
+  const models = new Map();
+  const unavailable = [];
+  const catalogs = new Map();
+  for (const agent of manifest.agents.filter((a) => a.command)) {
+    const bin = binaryOf(agent.command);
+    if (!tools.onPath(bin)) { unavailable.push({ name: agent.name, reason: `${bin} is not on PATH` }); continue; }
+    const choices = overrides.has(agent.name) ? [overrides.get(agent.name)] : modelChoices(agent);
+    if (!choices.length) continue;
+    if (!MODEL_LISTS[bin]) { models.set(agent.name, choices[0]); continue; }
+    const { value, problem } = catalog(catalogs, bin, tools);
+    const found = problem ? undefined : choices.find((model) => value.has(model));
+    if (found) models.set(agent.name, found);
+    else {
+      unavailable.push({ name: agent.name, reason: problem
+        ?? `${choices.map((m) => `"${m}"`).join(', ')} not in ${MODEL_LISTS[bin].source}` });
+    }
+  }
+  return { models, unavailable };
 }
 
 // A path as given, or a name found on PATH (PATHEXT on Windows).
