@@ -103,8 +103,9 @@ Building the plan writes nothing, enabling dry-run, tests and uninstall. One own
 
 - Kit: version and items from `state.json`, if present.
 - Skills with the same name in each CLI's folders, installed from another source.
-- Each CLI's plugins (`claude plugin list`, `codex plugin list`, `agy plugin list --json`), to find ECC or Impeccable
-  installed as plugins.
+- Each CLI's plugins (`claude plugin list`, `codex plugin list --marketplace ecc` and `--marketplace impeccable`,
+  `agy plugin list --json`), to find ECC or Impeccable installed as plugins. A plain `codex plugin list` also
+  downloads the remote catalog (over 4 MB, often more than a minute), so the kit lists only those two marketplaces.
 - ECC and Impeccable installed through `npx`: each one's installation state and version.
 
 The plan then marks each action as **new**, **same** (skip), **update** (kit or third-party item at another version) or

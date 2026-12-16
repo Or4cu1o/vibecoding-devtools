@@ -223,6 +223,7 @@ export function parsePlugins(cli, output) {
   // Keep warnings separate from the actual response.
   if (cli === "codex") {
     if (/^no marketplace plugins found\.?$/i.test(usableText)) return [];
+    if (/^no plugins found in marketplace \S+\.?$/i.test(usableText)) return [];
   }
   if (cli === "claude" && /^no plugins installed\. use (?:\x60claude plugin install\x60|claude plugin install) to install a plugin\.$/i.test(usableText)) return [];
   const items = [];
@@ -290,6 +291,9 @@ export function parsePlugins(cli, output) {
   return items.map((item) => normalizePlugin(cli, item));
 }
 
+// The Codex marketplaces of the plugins the kit manages (ECC, Impeccable).
+export const CODEX_MARKETPLACES = ["ecc", "impeccable"];
+
 // executePlugins matches spawnSync; tests never invoke actual CLIs.
 export function detectInstalled({ home, project = null, clis = [], executePlugins = spawnSync } = {}) {
   if (!home) throw new Error("detectInstalled requires home");
@@ -337,7 +341,10 @@ export function detectInstalled({ home, project = null, clis = [], executePlugin
           continue;
         }
       }
-      const args = ["plugin", "list", ...(id === "agy" ? ["--json"] : [])];
+      // The whole Codex list also downloads the remote catalog (over 4 MB, often more than a minute); the kit only
+      // looks for its own plugins, so Codex lists just their marketplaces, each in well under a second.
+      const lists = id === "codex" ? CODEX_MARKETPLACES.map((name) => ["plugin", "list", "--marketplace", name])
+        : [["plugin", "list", ...(id === "agy" ? ["--json"] : [])]];
       const env = { ...process.env };
       for (const [name, value] of Object.entries({ HOME: home, USERPROFILE: home,
         CODEX_HOME: path.join(home, ".codex"), CLAUDE_CONFIG_DIR: path.join(home, ".claude") })) {
@@ -347,23 +354,29 @@ export function detectInstalled({ home, project = null, clis = [], executePlugin
         }
         env[name] = value;
       }
-      // Codex remote catalogs may exceed 2 MB and take longer than three seconds.
-      const options = { encoding: "utf8", timeout: 30000, maxBuffer: 64 * 1024 * 1024, windowsHide: true,
-        cwd: project ?? home, env };
-      let command = cli.filePath;
-      let argumentsList = args;
-      if (process.platform === "win32" && /\.(cmd|bat)$/i.test(command)) {
-        if (/["%!\r\n\0]/.test(command)) throw new Error("Invalid CLI path for cmd.exe");
-        argumentsList = ["/d", "/s", "/c", `"\"${command}\" ${args.join(" ")}"`];
-        command = "cmd.exe";
-        options.windowsVerbatimArguments = true;
-      }
-      const r = executePlugins(command, argumentsList, options);
-      if (r.error) throw r.error;
-      if (r.status !== 0) throw new Error(`plugin list failed (${r.status ?? r.signal ?? "no status"})`);
-      const output = String(r.stdout ?? "").trim();
-      const items = parsePlugins(id, output);
-      plugins[id] = { state: "known", items, output };
+      const outputs = lists.map((args) => {
+        const options = { encoding: "utf8", timeout: 30000, maxBuffer: 64 * 1024 * 1024, windowsHide: true,
+          cwd: project ?? home, env };
+        let command = cli.filePath;
+        let argumentsList = args;
+        if (process.platform === "win32" && /\.(cmd|bat)$/i.test(command)) {
+          if (/["%!\r\n\0]/.test(command)) throw new Error("Invalid CLI path for cmd.exe");
+          argumentsList = ["/d", "/s", "/c", `"\"${command}\" ${args.join(" ")}"`];
+          command = "cmd.exe";
+          options.windowsVerbatimArguments = true;
+        }
+        const r = executePlugins(command, argumentsList, options);
+        if (r.error?.code === "ETIMEDOUT") {
+          throw new Error(`${args.join(" ")} took longer than ${options.timeout / 1000} s (ETIMEDOUT); run the installer again`);
+        }
+        if (r.error) throw r.error;
+        if (r.status !== 0) throw new Error(`plugin list failed (${r.status ?? r.signal ?? "no status"})`);
+        return String(r.stdout ?? "").trim();
+      });
+      // Marketplace lists do not overlap; dedupe anyway so one plugin never counts twice.
+      const items = [...new Map(outputs.flatMap((output) => parsePlugins(id, output))
+        .map((item) => [item.id ?? item.name ?? item.original, item])).values()];
+      plugins[id] = { state: "known", items, output: outputs.join("\n") };
     } catch (error) {
       plugins[id] = { state: "unknown", items: null, error: error.message };
     }

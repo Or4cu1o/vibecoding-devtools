@@ -35,6 +35,9 @@ Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https
 
 ### Fixed
 
+- Installer: Codex plugin detection lists only the ECC and Impeccable marketplaces (`codex plugin list
+  --marketplace`), well under a second, instead of the whole remote catalog that took over a minute and timed out,
+  blocking ECC and Impeccable on Codex. A timeout is now named in the warning (#3).
 - `team`: a Codex older than 0.166 cannot pair `--approve-for-me` with `--add-dir` and exits at start; the install
   now names that agent and its Codex version instead of recruiting a terminal that closes, and the `codex` reference
   and `cli-compatibility` record the minimum and the session-only workaround (#6).
