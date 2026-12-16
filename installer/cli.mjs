@@ -19,7 +19,7 @@ export const HELP = `Usage: vibecoding-devtools [install|update|detect|uninstall
 Default command: install. Without a TTY: use --yes to apply or --dry-run to preview.
 Update reuses saved install choices; explicit flags override them. Run install first if no choices are saved.
 Update removes unchanged kit-owned items absent from the new plan; edited and third-party items are retained.
---clis claude,codex,agy        Kit CLIs (default: detected; empty or none: no CLIs)
+--clis claude,codex,agy        The CLIs you use (required without the panel or saved choices; none: no CLIs)
 --scope global|project       Global by default; project requires a git repository
 --project                    Shortcut for --scope project
 --maestri / --no-maestri     Include or disable Maestri rules and skills

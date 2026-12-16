@@ -16,6 +16,10 @@ Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https
 
 ### Changed
 
+- Installer: it no longer configures every installed CLI on its own. The panel asks which CLIs the user uses, with
+  none preselected, and offers ECC and Impeccable only on those; without the panel, `--clis` is required unless
+  `update` reuses saved choices. `team` leaves out agents on a CLI the kit install did not choose (`--clis none`
+  counts as none), and `--model` accepts only model id characters.
 - Installer: on Claude Code, ECC and Impeccable install as native plugins (`claude plugin marketplace add` pinned to
   `v2.2.3` and `skill-v4.8.0`, then `claude plugin install`, user or project scope), instead of `npx`. ECC's
   `agents.md` rule then matches the installed names (`ecc:planner`, `/ecc:plan`). Earlier npx installs are kept, with

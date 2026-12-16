@@ -5,7 +5,8 @@ import os from 'node:os';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { main, summarizePlan, planInstallation, formatDetection } from './cli.mjs';
+import { summarizePlan, planInstallation, formatDetection } from './cli.mjs';
+import { main } from './test-cli-choice.mjs';
 import { execute } from './execute.mjs';
 import { statePath, readState, saveState, kitVersion } from './state.mjs';
 import { choicesFromFlags, Cancellation } from './panel.mjs';
@@ -216,7 +217,7 @@ test('Explicit scope and project flags override missing or relative saved roots'
   const op = environment(t);
   const current = path.join(op.root, 'current-project');
   for (const root of [undefined, 'relative-project']) {
-    const saved = { ...choicesFromFlags({}, detection()), scope: 'project', ...(root ? { root } : {}) };
+    const saved = { ...choicesFromFlags({ clis: 'codex' }, detection()), scope: 'project', ...(root ? { root } : {}) };
     saveState({ items: [], choices: saved }, { home: op.home });
     const before = fs.readFileSync(statePath(op.home));
     op.stdout.length = 0;
@@ -278,7 +279,7 @@ test('Update records the running version even when the real kit files are identi
 
 test('Update rejects an unavailable saved project without writing or changing target', async (t) => {
   const op = environment(t);
-  const saved = choicesFromFlags({ project: true }, { ...detection(), project: { inRepository: true, root: path.join(op.root, 'missing'), stacks: [] } });
+  const saved = choicesFromFlags({ clis: 'codex', project: true }, { ...detection(), project: { inRepository: true, root: path.join(op.root, 'missing'), stacks: [] } });
   saveState({ items: [], choices: saved }, { home: op.home });
   const before = fs.readFileSync(statePath(op.home), 'utf8');
   assert.equal(await main(['update', '--yes', '--json'], op), 1);
@@ -405,7 +406,7 @@ test('Uninstall supports dry-run and --yes without a TTY and warns about modifie
 test('TTY confirmation follows the summary; rejection and cancellation write nothing', async (t) => {
   const op = environment(t);
   let calls = 0;
-  const tty = { ...op, isTTY: true, choose: async (d) => choicesFromFlags({}, d), confirm: async () => { calls++; assert.ok(op.stdout.some((s) => s.includes('Summary:'))); return false; } };
+  const tty = { ...op, isTTY: true, choose: async (d) => choicesFromFlags({ clis: 'codex' }, d), confirm: async () => { calls++; assert.ok(op.stdout.some((s) => s.includes('Summary:'))); return false; } };
   assert.equal(await main([], tty), 0);
   assert.equal(calls, 1);
   assert.equal(fs.existsSync(op.home), false);
@@ -451,7 +452,7 @@ test('Third-party integration preserves order, paths and dry-run summaries witho
   assert.equal(await main(['--dry-run', '--json', '--ecc=claude'], { ...op, thirdParty: fakeThirdParty(op) }), 0);
   assert.ok(json(op).summary.actions.some((a) => a.type === 'summary' && a.description.includes('v2.2.3')));
   assert.equal(fs.existsSync(op.home), false);
-  const choices = choicesFromFlags({ ecc: 'codex' }, detection());
+  const choices = choicesFromFlags({ clis: 'codex', ecc: 'codex' }, detection());
   const before = structuredClone(choices);
   const thirdPartyItem = { type: 'command', owner: 'ecc', cli: 'codex', cmd: process.execPath, args: ['--version'] };
   const plan = await planInstallation(choices, detection(), { home: op.home }, {
@@ -643,7 +644,7 @@ test('Kit and third-party warnings appear in plans, summaries and final reports'
     return plan;
   };
   const expectedItems = ['third-party warning', 'third-party command warning', 'Codex: 32 KiB budget required compaction'];
-  const plan = await planInstallation(choicesFromFlags({}, detection()), detection(), { home: op.home }, { prepareThirdParty, planBuilder });
+  const plan = await planInstallation(choicesFromFlags({ clis: 'codex' }, detection()), detection(), { home: op.home }, { prepareThirdParty, planBuilder });
   assert.deepEqual(plan.warnings, expectedItems);
   assert.equal(await main(['--dry-run', '--json'], { ...op, prepareThirdParty, planBuilder }), 0);
   let r = json(op);
@@ -765,4 +766,12 @@ test('Package and shrinkwrap pin clack 1.8.1 with dependency integrity', () => {
   assert.equal(lock.packages[''].dependencies['@clack/prompts'], '1.8.1');
   assert.equal(lock.packages['node_modules/@clack/prompts'].version, '1.8.1');
   for (const [name, p] of Object.entries(lock.packages)) if (name) { assert.ok(p.integrity); assert.ok(p.resolved.startsWith('https://registry.npmjs.org/')); }
+});
+
+test('Without the panel or saved choices the install asks for --clis instead of taking every installed CLI', async (t) => {
+  const op = environment(t);
+  const { main: realMain } = await import('./cli.mjs');
+  assert.equal(await realMain(['--yes', '--json'], op), 1);
+  assert.match(op.stdout.join('\n') + op.stderr.join('\n'), /Choose the CLIs you use with --clis \(installed: codex\)/);
+  assert.equal(fs.existsSync(op.home), false);
 });

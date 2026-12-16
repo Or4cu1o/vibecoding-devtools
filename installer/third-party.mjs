@@ -143,12 +143,13 @@ export function thirdPartyActions(choices, detection = {}, paths = {}) {
     add(owner, "claude", claudeCmd, ["plugin", "marketplace", "add", claudeMarketplace, "--scope", claudeScope], state);
     add(owner, "claude", claudeCmd, ["plugin", "install", plugin, "--scope", claudeScope], state,
       { uninstall: { cmd: claudeCmd, args: ["plugin", "uninstall", plugin, "--scope", claudeScope], cwd } });
+    return state;
   };
   for (const cli of eccClis) {
     if (preservePlugin("ecc", cli)) continue;
     if (cli === "claude") {
-      claudePlugin("ecc");
-      if (!choices.ecc?.hooks) {
+      // An earlier install kept as it is ("same") gets no plugin, so the plugin's hooks do not apply to it.
+      if (claudePlugin("ecc") !== "same" && !choices.ecc?.hooks) {
         actions.warnings.push("ECC as a Claude Code plugin always loads its hooks; turn single ones off with "
           + "ECC_DISABLED_HOOKS, or GateGuard with ECC_GATEGUARD=off, in the env of settings.json.");
       }

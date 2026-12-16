@@ -6,6 +6,14 @@ import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { missingPrerequisites, modelChoices, modelOf, realTools, resolveAgents } from './team-checks.mjs';
+import { readState } from './state.mjs';
+
+// The CLIs the user chose in the kit install (an empty set for --clis none), or null when no choice was saved; then
+// every CLI counts.
+const chosenClis = (home) => {
+  const clis = readState({ home }).choices?.clis;
+  return Array.isArray(clis) ? new Set(clis) : null;
+};
 
 export const TEAM_HELP = `Usage: vibecoding-devtools team [--roles-only] [--update-roles] [--dry-run]
                          [--model <Agent>=<model id>]... [--skip-missing]
@@ -35,7 +43,8 @@ export function parseTeamArgs(argv) {
     if (FLAGS.includes(arg)) continue;
     const value = arg === '--model' ? argv[++i] : arg.startsWith('--model=') ? arg.slice('--model='.length) : null;
     if (value === null) return { error: `Unknown argument: ${arg}` };
-    const match = /^([^=]+)=(\S+)$/.exec(value ?? '');
+    // Model ids are plain tokens; anything else would end up inside a shell command.
+    const match = /^([^=]+)=([\w.:/@-]+)$/.exec(value ?? '');
     if (!match) return { error: `--model needs <Agent>=<model id>, got: ${value ?? '(nothing)'}` };
     overrides.set(match[1], match[2]);
   }
@@ -226,7 +235,7 @@ function planInstall({ manifest, read, run, bin, home, tools, options, out }) {
   const missing = missingPrerequisites(manifest, tools,
     { maestri: bin, rolesOnly: options.rolesOnly, overrides: options.overrides });
   const resolved = options.rolesOnly ? { models: new Map(), unavailable: [] }
-    : resolveAgents(manifest, tools, { overrides: options.overrides });
+    : resolveAgents(manifest, tools, { overrides: options.overrides, chosen: chosenClis(home) });
   const reasons = (unavailable) => unavailable.map(({ name, reason }) => `${name}: ${reason}`);
   const noModel = (lines) => `Agents with no model to run:\n- ${lines.join('\n- ')}\nPick one with --model `
     + '<Agent>=<model id> (see agy models or codex debug models), or rerun with --skip-missing to recruit the others.';

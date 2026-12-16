@@ -6,7 +6,8 @@ import path from "node:path";
 import { spawnSync } from "node:child_process";
 import { thirdPartyActions } from "./third-party.mjs";
 import * as thirdPartyApi from "./third-party.mjs";
-import { main, summarizePlan } from "./cli.mjs";
+import { summarizePlan } from "./cli.mjs";
+import { main } from "./test-cli-choice.mjs";
 import { detectCli, detectInstalled, detectAll, expand, extractVersion, detectStacks, checkNode,
   findIn, checkTool, parsePlugins, CODEX_MARKETPLACES } from "./detect.mjs";
 

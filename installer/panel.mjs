@@ -46,7 +46,13 @@ export function choicesFromFlags(flags, detection, saved) {
     if (flags[`no-${name}`]) flags[name] = false;
   }
   const clis = flags.clis ?? flags.cli;
-  const targets = clis === undefined ? (detection.clis ?? []).filter((c) => ['ok', 'off-path'].includes(c.state)).map((c) => c.id) : uniqueList(clis, CLIS, 'CLI');
+  // Never assume every installed CLI is in use: a CLI can be installed without an account or subscription.
+  if (clis === undefined) {
+    const found = (detection.clis ?? []).filter((c) => ['ok', 'off-path'].includes(c.state)).map((c) => c.id);
+    throw new Error(`Choose the CLIs you use with --clis (installed: ${found.join(', ') || 'none'}), for example `
+      + `--clis ${found[0] ?? 'claude'}; --clis none installs only ECC or Impeccable.`);
+  }
+  const targets = uniqueList(clis, CLIS, 'CLI');
   const scope = flags.project ? 'project' : flags.scope ?? 'global';
   if (!['global', 'project'].includes(scope)) throw new Error('Scope must be global or project');
   if (scope === 'project' && (!detection.project?.inRepository || !detection.project.root)) throw new Error('Project scope requires a git repository');
@@ -79,21 +85,23 @@ export async function panel(detection, { prompts = clack } = {}) {
     return answer;
   };
   const cliOptions = CLIS.map((value) => ({ value, label: names[value], hint: detection.clis?.find((c) => c.id === value)?.state ?? 'missing' }));
-  const defaults = choicesFromFlags({}, detection);
-  const clis = await ask('multiselect', { message: 'Target CLIs for the kit', options: cliOptions, initialValues: defaults.clis, required: false });
+  // Nothing is preselected: an installed CLI may have no account or subscription behind it.
+  const clis = await ask('multiselect', { message: 'Which CLIs do you use? Pick only those you have an account for',
+    options: cliOptions, initialValues: [], required: false });
+  const offered = clis.length ? cliOptions.filter(({ value }) => clis.includes(value)) : cliOptions;
   const scope = await ask('select', { message: 'Installation scope', initialValue: 'global', options: [
     { value: 'global', label: 'Global' }, ...(detection.project?.inRepository ? [{ value: 'project', label: `Project: ${detection.project.root}` }] : []),
   ] });
   const maestri = await ask('confirm', { message: 'Include the Maestri pack?', initialValue: false });
   const kitHooks = await ask('confirm', { message: 'Install kit hooks?', initialValue: true });
-  const eccClis = await ask('multiselect', { message: 'Which CLIs should receive ECC?', options: cliOptions.filter(({ value }) => value !== 'agy'), initialValues: [], required: false });
+  const eccClis = await ask('multiselect', { message: 'Which CLIs should receive ECC?', options: offered.filter(({ value }) => value !== 'agy'), initialValues: [], required: false });
   let hooks = false;
   let stacks = [];
   if (eccClis.length) {
     hooks = await ask('confirm', { message: 'Enable ECC hooks?', initialValue: false });
     if (scope === 'project') stacks = await ask('multiselect', { message: 'ECC stack rule packages', options: STACKS.map((value) => ({ value, label: value })), initialValues: (detection.project.stacks ?? []).filter((s) => STACKS.includes(s)), required: false });
   }
-  const impeccableClis = await ask('multiselect', { message: 'Which CLIs should receive Impeccable?', options: cliOptions, initialValues: [], required: false });
+  const impeccableClis = await ask('multiselect', { message: 'Which CLIs should receive Impeccable?', options: offered, initialValues: [], required: false });
   const impeccableHooks = impeccableClis.length ? await ask('confirm', { message: 'Enable Impeccable hooks?', initialValue: false }) : false;
   return choicesFromFlags({ clis: clis.join(','), scope, maestri, hooks: kitHooks, ecc: eccClis.join(','), 'ecc-hooks': hooks, 'ecc-stacks': stacks.join(','), impeccable: impeccableClis.join(','), 'impeccable-hooks': impeccableHooks }, detection);
 }

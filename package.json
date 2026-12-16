@@ -15,6 +15,7 @@
   "files": [
     "installer/*.mjs",
     "!installer/*.test.mjs",
+    "!installer/test-*.mjs",
     "installer/third-party.json",
     "installer/codex-maestri.rules",
     "hooks/*.mjs",
