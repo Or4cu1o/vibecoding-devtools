@@ -5,6 +5,8 @@ Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-16
+
 ### Added
 
 - `maestri-budget` skill: the Maestro surveys its environment (installed CLIs, plans, models, quota pools) at the start
@@ -16,12 +18,12 @@ Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https
 
 ### Changed
 
-- Installer: it no longer configures every installed CLI on its own. The panel asks which CLIs the user uses, with
-  none preselected, and offers ECC and Impeccable only on those; without the panel, `--clis` is required unless
-  `update` reuses saved choices. `team` leaves out agents on a CLI the kit install did not choose (`--clis none`
+- **Breaking**, installer: it no longer configures every installed CLI on its own. The panel asks which CLIs the user
+  uses, with none preselected, and offers ECC and Impeccable only on those; without the panel, `--clis` is required
+  unless `update` reuses saved choices. `team` leaves out agents on a CLI the kit install did not choose (`--clis none`
   counts as none), and `--model` accepts only model id characters.
-- Installer: on Claude Code, ECC and Impeccable install as native plugins (`claude plugin marketplace add` pinned to
-  `v2.2.3` and `skill-v4.8.0`, then `claude plugin install`, user or project scope), instead of `npx`. ECC's
+- **Breaking**, installer: on Claude Code, ECC and Impeccable install as native plugins (`claude plugin marketplace add`
+  pinned to `v2.2.3` and `skill-v4.8.0`, then `claude plugin install`, user or project scope), instead of `npx`. ECC's
   `agents.md` rule then matches the installed names (`ecc:planner`, `/ecc:plan`). Earlier npx installs are kept, with
   how to move to the plugin; the ECC plugin always loads its hooks, and a warning says how to turn them off (#4).
 - `maestri-usage` rule, `maestri-budget` and `maestri-agent-cli` skills: the Maestro chooses each agent's CLI, model
