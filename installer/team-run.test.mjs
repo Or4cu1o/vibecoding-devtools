@@ -249,3 +249,18 @@ test('agents on a CLI the kit install did not choose are left out, as for a miss
   assert.equal(await team('--dry-run', '--skip-missing'), 0);
   assert.equal(log.out.some((l) => l.startsWith('maestri recruit Aquarela')), false);
 });
+
+test('--clis none at install means no CLI for the team, not every CLI', async (t) => {
+  const { log, team, home } = session(t);
+  const state = path.join(home, '.vibecoding-devtools', 'state.json');
+  fs.mkdirSync(path.dirname(state), { recursive: true });
+  fs.writeFileSync(state, JSON.stringify({ version: '1.1.0', items: [], choices: { clis: [] } }));
+  assert.equal(await team('--dry-run'), 1);
+  assert.match(log.err.join('\n'), /Forja: agy was not chosen in the kit install \(--clis none\)/);
+});
+
+test('--model takes only a model id token, never shell syntax', async (t) => {
+  const { log, team } = session(t);
+  assert.equal(await team('--dry-run', '--model', 'Vitral=x;rm'), 2);
+  assert.match(log.err[0], /--model needs <Agent>=<model id>/);
+});

@@ -141,6 +141,9 @@ test("Detection reads only supplied homes and projects including local Claude st
   const local = thirdPartyActions(ecc(["claude"], true, "project"), { installed: { plugins, thirdParty: detected } }, paths);
   assert.ok(local.every((a) => a.situation === "same"));
   assert.match(local.warnings.join("\n"), /already installed through npx; active method preserved/);
+  // Nothing is installed over the npx copy, so the plugin-hooks warning does not apply.
+  const kept = thirdPartyActions(ecc(["claude"]), { plugins, thirdParty: detected }, paths);
+  assert.equal(kept.warnings.some((w) => /always loads its hooks/.test(w)), false);
   assert.equal(detectThirdParty(paths.home).ecc.length, 1);
 });
 

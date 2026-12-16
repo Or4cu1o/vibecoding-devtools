@@ -251,7 +251,9 @@ Uninstall removes only the kit's registrations and unchanged installed files, pr
   `claude plugin uninstall ecc@ecc --scope <s>`. The plugin names agents and commands `ecc:<name>` (`/ecc:plan`), as
   ECC's `agents.md` rule says. It always loads ECC's hooks: turn single ones off with `ECC_DISABLED_HOOKS`, or GateGuard
   with `ECC_GATEGUARD=off`, in the `env` of `settings.json`. An earlier `npx ecc-universal` install stays as it is;
-  to move to the plugin, run `npx ecc-universal@2.2.3 uninstall --target claude` and install again.
+  to move to the plugin, run `npx ecc-universal@2.2.3 uninstall --target claude` and install again. Uninstall removes
+  the plugins but keeps the `ecc` and `impeccable` marketplaces in Claude Code's settings, since they may have been
+  there before; `claude plugin marketplace remove <name>` removes one. Adding a marketplace that exists is a no-op.
 - Codex: native plugin (`codex plugin marketplace add affaan-m/ECC@v2.2.3` and `codex plugin add ecc@ecc`); hooks need
   approval in `/hooks`. The installer still copies and routes rules from the `common` package.
 - Antigravity: ECC is not installed; no ECC commands, rules or flattening.

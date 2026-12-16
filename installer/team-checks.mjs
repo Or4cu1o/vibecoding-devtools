@@ -102,7 +102,8 @@ export function resolveAgents(manifest, tools, { overrides = new Map(), chosen =
   for (const agent of manifest.agents.filter((a) => a.command)) {
     const bin = binaryOf(agent.command);
     if (chosen && !chosen.has(bin)) {
-      unavailable.push({ name: agent.name, reason: `${bin} was not chosen in the kit install (--clis ${[...chosen].join(',')})` });
+      unavailable.push({ name: agent.name,
+        reason: `${bin} was not chosen in the kit install (--clis ${[...chosen].join(',') || 'none'})` });
       continue;
     }
     if (!tools.onPath(bin)) { unavailable.push({ name: agent.name, reason: `${bin} is not on PATH` }); continue; }
