@@ -120,7 +120,10 @@ export function thirdPartyActions(choices, detection = {}, paths = {}) {
     if (!previous) return "new";
     if (previous.error) return "conflict";
     if (previous.method && previous.method !== method) {
-      actions.warnings.push(`${owner} in ${cli} already installed through ${previous.method}; active method preserved.`);
+      const move = owner === "ecc" && cli === "claude" && previous.method === "npx"
+        ? ` To use the plugin, run npx ${thirdParty.ecc.packageName}@${thirdParty.ecc.version} uninstall --target `
+          + `${previous.scope === "project" ? "claude-project" : "claude"} and install again.` : "";
+      actions.warnings.push(`${owner} in ${cli} already installed through ${previous.method}; active method preserved.${move}`);
       return "same";
     }
     if (!previous.version) actions.warnings.push(`${owner} in ${cli} already installed without a version; installation preserved.`);
@@ -130,13 +133,32 @@ export function thirdPartyActions(choices, detection = {}, paths = {}) {
     actions.push({ type: "command", owner, cli, cmd, args, cwd, env: {}, scope: choices.scope,
       version: thirdParty[owner].version, situation: state, description: `${owner} in ${cli}`, ...extra });
   };
+  // Claude Code gets ECC and Impeccable as native plugins, from marketplaces pinned to the kit's versions, in the
+  // user scope (global) or the project scope. The kit still copies ECC's rules, which the plugin does not carry.
+  const claudeCmd = detection.clis?.find((c) => c.id === "claude")?.filePath ?? "claude";
+  const claudeScope = local ? "project" : "user";
+  const claudePlugin = (owner) => {
+    const { claudeMarketplace, plugin } = thirdParty[owner];
+    const state = situation(owner, "claude", "plugin");
+    add(owner, "claude", claudeCmd, ["plugin", "marketplace", "add", claudeMarketplace, "--scope", claudeScope], state);
+    add(owner, "claude", claudeCmd, ["plugin", "install", plugin, "--scope", claudeScope], state,
+      { uninstall: { cmd: claudeCmd, args: ["plugin", "uninstall", plugin, "--scope", claudeScope], cwd } });
+  };
   for (const cli of eccClis) {
     if (preservePlugin("ecc", cli)) continue;
+    if (cli === "claude") {
+      claudePlugin("ecc");
+      if (!choices.ecc?.hooks) {
+        actions.warnings.push("ECC as a Claude Code plugin always loads its hooks; turn single ones off with "
+          + "ECC_DISABLED_HOOKS, or GateGuard with ECC_GATEGUARD=off, in the env of settings.json.");
+      }
+      continue;
+    }
     if (cli === "codex" && !fs.existsSync(codexHome)) {
       actions.warnings.push("Open Codex once and run the installer again to install ECC on Codex.");
       continue;
     }
-    const state = situation("ecc", cli, cli === "codex" ? "plugin" : "npx");
+    const state = situation("ecc", cli, "plugin");
     if (cli === "codex") {
       const cmd = detection.clis?.find((c) => c.id === cli)?.filePath ?? "codex";
       const env = { CODEX_HOME: codexHome };
@@ -146,17 +168,15 @@ export function thirdPartyActions(choices, detection = {}, paths = {}) {
       if (choices.ecc?.hooks) actions.warnings.push("ECC hooks on Codex require approval in /hooks.");
       continue;
     }
-    const hooks = cli === "claude" && choices.ecc?.hooks === true;
-    const modules = [...thirdParty.ecc.modules, ...(hooks ? [thirdParty.ecc.hooksModule] : [])];
-    const target = local ? "claude-project" : "claude";
-    const packageName = `${thirdParty.ecc.packageName}@${thirdParty.ecc.version}`;
-    add("ecc", cli, npx, ["-y", packageName, "install", "--target", target,
-      "--modules", modules.join(","), hooks ? "--enable-hooks" : "--no-hooks"], state,
-    { uninstall: { cmd: npx, args: ["-y", packageName, "uninstall", "--target", target], cwd } });
   }
-  if (impeccableClis.length) {
+  if (impeccableClis.includes("claude") && !preservePlugin("impeccable", "claude")) {
+    if (hasImpeccableSkill("claude", local ? project : home, local)) {
+      actions.warnings.push("impeccable in claude already installed through npx (its skill folder exists); active method preserved.");
+    } else claudePlugin("impeccable");
+  }
+  if (impeccableClis.some((cli) => cli !== "claude")) {
     const packageName = `${thirdParty.impeccable.packageName}@${thirdParty.impeccable.version}`;
-    const manualClis = impeccableClis.filter((cli) => !preservePlugin("impeccable", cli));
+    const manualClis = impeccableClis.filter((cli) => cli !== "claude" && !preservePlugin("impeccable", cli));
     const missingItems = manualClis.filter((cli) => !hasImpeccableSkill(cli, local ? project : home, local));
     // Group only CLIs with matching situations to avoid reinstalling an existing provider.
     const groups = new Map();

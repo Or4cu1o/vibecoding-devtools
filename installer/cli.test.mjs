@@ -546,9 +546,10 @@ test('Offline end-to-end flow covers dry-run, confirmation, third parties, kit a
   const final = tree(op.home);
   for (const [p, content] of Object.entries(initial)) assert.equal(final[p], content, p);
   const exceptions = removed.warnings.filter((a) => a.destination).map((a) => path.relative(op.home, a.destination).split(path.sep).join('/'));
-  // Impeccable has in inverse: its command and original warning remain in state.
-  exceptions.push('.agents/impeccable-simulated');
-  assert.ok(readState({ home: op.home }).items.every((i) => i.type === 'command' && i.owner === 'impeccable'));
+  // Commands without an inverse stay in state with a warning: Impeccable's, and adding ECC's Claude marketplace.
+  exceptions.push('.agents/impeccable-simulated', '.claude/ecc-simulated');
+  assert.ok(removed.warnings.some((a) => a.item?.args?.includes(path.join(op.home, '.claude/ecc-simulated'))));
+  assert.ok(readState({ home: op.home }).items.every((i) => i.type === 'command' && !i.uninstall));
   for (const p of Object.keys(final).filter((p) => !(p in initial))) {
     const filePath = p.replace(/\/$/, '');
     assert.ok(exceptions.some((and) => filePath === and || filePath.startsWith(and + '/') || (p.endsWith('/') && and.startsWith(p))), `Unreported remaining path: ${p}`);
@@ -622,7 +623,9 @@ test('Unknown plugins block ECC without fetching or execution even with force', 
   const config = { ...op, detect: () => structuredClone(d), thirdParty, planBuilder: () => [], apply: () => assert.fail('No action should be applied') };
   assert.equal(await main(['--clis=none', '--ecc=claude', '--yes', '--force', '--json'], config), 1);
   const r = json(op);
-  assert.equal(r.conflicts.length, 1);
+  // Both plugin commands (add the marketplace, install the plugin) are blocked.
+  assert.equal(r.conflicts.length, 2);
+  assert.ok(r.conflicts.every((c) => c.owner === 'ecc' && c.cli === 'claude'));
   assert.ok(r.warnings.some((a) => /plugin.*blocked/.test(a)));
   assert.equal(fs.existsSync(op.home), false);
 });

@@ -6,11 +6,12 @@
     "tag": "v2.2.3",
     "marketplace": "affaan-m/ECC@v2.2.3",
     "plugin": "ecc@ecc",
-    "modules": ["agents-core", "commands-core", "platform-configs", "workflow-quality"],
-    "hooksModule": "hooks-runtime"
+    "claudeMarketplace": "https://github.com/affaan-m/ECC.git#v2.2.3"
   },
   "impeccable": {
     "packageName": "impeccable",
-    "version": "4.8.0"
+    "version": "4.8.0",
+    "claudeMarketplace": "https://github.com/pbakaus/impeccable.git#skill-v4.8.0",
+    "plugin": "impeccable@impeccable"
   }
 }

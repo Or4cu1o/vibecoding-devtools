@@ -16,6 +16,10 @@ Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https
 
 ### Changed
 
+- Installer: on Claude Code, ECC and Impeccable install as native plugins (`claude plugin marketplace add` pinned to
+  `v2.2.3` and `skill-v4.8.0`, then `claude plugin install`, user or project scope), instead of `npx`. ECC's
+  `agents.md` rule then matches the installed names (`ecc:planner`, `/ecc:plan`). Earlier npx installs are kept, with
+  how to move to the plugin; the ECC plugin always loads its hooks, and a warning says how to turn them off (#4).
 - `maestri-usage` rule, `maestri-budget` and `maestri-agent-cli` skills: the Maestro chooses each agent's CLI, model
   and effort from the survey and the model map, keeps what the user pinned, switches between tasks only and makes the
   change permanent by relaunching with `--replace --command` and updating the map. It never saves a partitura from a

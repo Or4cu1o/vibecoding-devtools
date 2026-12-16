@@ -21,40 +21,39 @@ const ecc = (clis, hooks = false, scope = "global") => choices({ scope, ecc: { c
 const detected = (extra = {}) => ({ plugins: Object.fromEntries(["claude", "codex", "agy"]
   .map((cli) => [cli, { state: "known", items: [] }])), ...extra });
 
-test("Pin versions and modules without rules-core or default hooks", () => {
+test("Pin versions and the Claude plugin marketplaces", () => {
   assert.equal(thirdParty.ecc.version, "2.2.3");
   assert.equal(thirdParty.ecc.tag, "v2.2.3");
   assert.equal(thirdParty.ecc.repository, "https://github.com/affaan-m/ECC.git");
   assert.equal(thirdParty.impeccable.version, "4.8.0");
-  assert.deepEqual(thirdParty.ecc.modules, ["agents-core", "commands-core", "platform-configs", "workflow-quality"]);
+  assert.equal(thirdParty.ecc.claudeMarketplace, "https://github.com/affaan-m/ECC.git#v2.2.3");
+  assert.equal(thirdParty.impeccable.claudeMarketplace, "https://github.com/pbakaus/impeccable.git#skill-v4.8.0");
 });
 
-test("Pure Claude global and project plans preserve targets, cwd, opt-in hooks and uninstall", (t) => {
+test("Claude gets ECC as a native plugin from the pinned marketplace, in the user or project scope", (t) => {
   const paths = environment(t, { codex: false });
+  const claude = path.join(paths.home, "claude.exe");
   for (const scope of ["global", "project"]) for (const hooks of [false, true]) {
     const options = ecc(["claude", "claude"], hooks, scope);
     const before = structuredClone(options);
-    const actions = thirdPartyActions(options, detected({ platform: "win32" }), paths);
-    assert.equal(actions.length, 1);
-    const a = actions[0];
-    const target = scope === "global" ? "claude" : "claude-project";
-    assert.equal(a.type, "command");
-    assert.equal(a.owner, "ecc");
-    assert.equal(a.cli, "claude");
-    assert.equal(a.situation, "new");
-    assert.equal(a.cmd, "npx.cmd");
-    assert.deepEqual(a.args, ["-y", "ecc-universal@2.2.3", "install", "--target", target, "--modules",
-      "agents-core,commands-core,platform-configs,workflow-quality" + (hooks ? ",hooks-runtime" : ""),
-      hooks ? "--enable-hooks" : "--no-hooks"]);
-    assert.deepEqual(a.uninstall, { cmd: "npx.cmd", args: ["-y", "ecc-universal@2.2.3", "uninstall", "--target", target],
-      cwd: paths.project });
-    assert.equal(a.cwd, paths.project);
+    const detection = detected({ clis: [{ id: "claude", filePath: claude }] });
+    const actions = thirdPartyActions(options, detection, paths);
+    const pluginScope = scope === "global" ? "user" : "project";
+    assert.deepEqual(actions.map((a) => [a.type, a.owner, a.cli, a.cmd, a.situation, a.args]), [
+      ["command", "ecc", "claude", claude, "new",
+        ["plugin", "marketplace", "add", "https://github.com/affaan-m/ECC.git#v2.2.3", "--scope", pluginScope]],
+      ["command", "ecc", "claude", claude, "new", ["plugin", "install", "ecc@ecc", "--scope", pluginScope]],
+    ]);
+    assert.deepEqual(actions[1].uninstall,
+      { cmd: claude, args: ["plugin", "uninstall", "ecc@ecc", "--scope", pluginScope], cwd: paths.project });
+    assert.equal(actions[0].uninstall, undefined);
+    assert.equal(actions.warnings.some((w) => /always loads its hooks/.test(w)), !hooks);
     assert.deepEqual(options, before);
-    assert.deepEqual(thirdPartyActions(options, detected({ platform: "win32" }), paths), actions);
+    assert.deepEqual(thirdPartyActions(options, detection, paths), actions);
   }
   assert.equal(fs.existsSync(paths.home), false);
   assert.equal(fs.existsSync(paths.project), false);
-  assert.equal(thirdPartyActions(ecc(["claude"]), { platform: "linux" }, paths)[0].cmd, "npx");
+  assert.equal(thirdPartyActions(ecc(["claude"]), detected(), paths)[0].cmd, "claude");
 });
 
 test("Codex uses only plugins with a pinned marketplace and remove inverse", (t) => {
@@ -77,9 +76,9 @@ test("Missing .codex skips Codex commands with warnings while preserving other t
     const codexOnly = thirdPartyActions(ecc(["codex"], true, scope), detected({ platform }), paths);
     assert.equal(codexOnly.length, 0);
     assert.deepEqual(codexOnly.warnings, [warning]);
-    const mixed = thirdPartyActions(ecc(["claude", "codex"], false, scope), detected({ platform }), paths);
-    assert.equal(mixed.length, 1);
-    assert.equal(mixed[0].cli, "claude");
+    const mixed = thirdPartyActions(ecc(["claude", "codex"], true, scope), detected({ platform }), paths);
+    assert.equal(mixed.length, 2);
+    assert.ok(mixed.every((a) => a.cli === "claude"));
     assert.deepEqual(mixed.warnings, [warning]);
     assert.equal(fs.existsSync(paths.home), false);
   }
@@ -98,17 +97,22 @@ test("ECC rejects Antigravity in both scopes before producing commands", (t) => 
   }
 });
 
-test("Impeccable groups providers by scope with disabled telemetry and no invented uninstall", (t) => {
+test("Impeccable: a native plugin on Claude, grouped npx providers with telemetry off elsewhere", (t) => {
   const paths = environment(t);
   for (const scope of ["global", "project"]) for (const hooks of [undefined, false, true]) {
     const actions = thirdPartyActions(choices({ scope, impeccable: { clis: ["agy", "claude", "codex", "claude"], hooks } }),
       detected({ platform: "win32" }), paths);
-    assert.equal(actions.length, 2);
-    assert.deepEqual(actions[0].args, ["-y", "impeccable@4.8.0", "telemetry", "off"]);
-    assert.deepEqual(actions[1].args, ["-y", "impeccable@4.8.0", "install", "--providers=claude,codex,antigravity",
+    const pluginScope = scope === "global" ? "user" : "project";
+    assert.deepEqual(actions.filter((a) => a.cli === "claude").map((a) => a.args), [
+      ["plugin", "marketplace", "add", "https://github.com/pbakaus/impeccable.git#skill-v4.8.0", "--scope", pluginScope],
+      ["plugin", "install", "impeccable@impeccable", "--scope", pluginScope],
+    ]);
+    const npx = actions.filter((a) => a.cmd === "npx.cmd");
+    assert.equal(npx.length, 2);
+    assert.deepEqual(npx[0].args, ["-y", "impeccable@4.8.0", "telemetry", "off"]);
+    assert.deepEqual(npx[1].args, ["-y", "impeccable@4.8.0", "install", "--providers=codex,antigravity",
       scope === "global" ? "--global" : "--project", "-y", ...(hooks === true ? [] : ["--no-hooks"])]);
-    for (const a of actions) {
-      assert.equal(a.cmd, "npx.cmd");
+    for (const a of npx) {
       assert.equal(a.cwd, scope === "global" ? paths.home : paths.project);
       assert.deepEqual(a.env, { DO_NOT_TRACK: "1" });
       assert.equal(a.uninstall, undefined);
@@ -116,6 +120,8 @@ test("Impeccable groups providers by scope with disabled telemetry and no invent
     }
     assert.match(actions.warnings.join("\n"), /manually check/);
   }
+  const claudeOnly = thirdPartyActions(choices({ impeccable: { clis: ["claude"] } }), detected(), paths);
+  assert.deepEqual(claudeOnly.map((a) => a.args[1]), ["marketplace", "install"]);
 });
 
 test("Detection reads only supplied homes and projects including local Claude state", (t) => {
@@ -129,11 +135,12 @@ test("Detection reads only supplied homes and projects including local Claude st
     { cli: "claude", scope: "global", version: "2.2.3" }, { cli: "claude", scope: "project", version: "2.1.0" },
   ]);
   const plugins = Object.fromEntries(["claude", "agy"].map((cli) => [cli, { state: "known", items: [] }]));
-  const global = thirdPartyActions(ecc(["claude"]), { plugins, thirdParty: detected }, paths);
-  assert.equal(global[0].situation, "same");
-  const local = thirdPartyActions(ecc(["claude"], false, "project"), { installed: { plugins, thirdParty: detected } }, paths);
-  assert.deepEqual(local.map((a) => a.situation), ["update"]);
-  assert.deepEqual(local.warnings, []);
+  // An npx install of ECC stays as it is: the plugin is not added on top of it.
+  const global = thirdPartyActions(ecc(["claude"], true), { plugins, thirdParty: detected }, paths);
+  assert.ok(global.every((a) => a.situation === "same"));
+  const local = thirdPartyActions(ecc(["claude"], true, "project"), { installed: { plugins, thirdParty: detected } }, paths);
+  assert.ok(local.every((a) => a.situation === "same"));
+  assert.match(local.warnings.join("\n"), /already installed through npx; active method preserved/);
   assert.equal(detectThirdParty(paths.home).ecc.length, 1);
 });
 
@@ -141,9 +148,9 @@ test("Corrupt install-state never causes a second installation; missing state re
   const paths = environment(t);
   store(path.join(paths.home, ".claude", "ecc", "install-state.json"), "{Invalid");
   const actions = thirdPartyActions(ecc(["claude", "codex"]), detected(), paths);
-  assert.equal(actions[0].situation, "conflict");
+  assert.ok(actions.filter((a) => a.cli === "claude").every((a) => a.situation === "conflict"));
   assert.match(actions.warnings.join("\n"), /Invalid install-state/);
-  assert.ok(actions.slice(1).every((a) => a.situation === "new"));
+  assert.ok(actions.filter((a) => a.cli === "codex").every((a) => a.situation === "new"));
 });
 
 test("Installed plugins preserve their channel and report versions, including outdated releases", (t) => {
@@ -324,9 +331,9 @@ test("Command and inverse CODEX_HOME use the selected home in either scope", (t)
 test("Global Impeccable without a project uses home without creating directories", (t) => {
   const { home } = environment(t, { codex: false });
   const actions = thirdPartyActions(choices({ impeccable: { clis: ["claude", "codex"] } }), detected(), { home });
-  assert.equal(actions.length, 2);
+  assert.equal(actions.length, 4);
   assert.ok(actions.every((a) => a.cwd === home && a.situation === "new"));
-  assert.ok(actions[1].args.includes("--global"));
+  assert.ok(actions.at(-1).args.includes("--global"));
   assert.equal(fs.existsSync(home), false);
 });
 
