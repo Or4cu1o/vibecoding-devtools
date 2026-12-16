@@ -75,9 +75,15 @@ npx vibecoding-devtools team                # also preset, agents, ropes, notes,
 checks read-only that everything the launch commands need exists, lists what is missing together and stops with exit 1:
 
 - each CLI on `PATH` (`maestri`, `claude`, `codex`, `agy`);
-- each Codex model in `codex debug models` and each Antigravity model in `agy models`; Claude models are not checked,
-  since there is no offline list;
+- a model for each Codex and Antigravity agent: its `models` list in `team.json` is in order of preference, and the
+  agent runs the first one `codex debug models` or `agy models` lists for the account (the command holds `{model}`).
+  When the first choice is missing it says which model it took. Claude models are not checked, since there is no
+  offline list;
 - ECC in Claude Code (`claude plugin list` shows `ecc@`), because the Team Maestro role uses `/ecc:plan`.
+
+An agent with none of its models, or whose CLI is missing, stops the run with the others still listed. Give it a model
+the account has with `--model <Agent>=<model id>` (repeatable), or add `--skip-missing` to recruit the rest of the
+team without it; the partitura is then not saved, since the team is incomplete.
 
 `--roles-only` launches nothing and needs only `maestri`. Then, before changing anything, it stops on conflicts: a role
 with other text, a preset with another command or Maestro setting, a Task Runner settings file with other content (each

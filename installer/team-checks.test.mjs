@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { missingPrerequisites, realTools } from './team-checks.mjs';
+import { missingPrerequisites, realTools, resolveAgents } from './team-checks.mjs';
 
 const manifest = {
   presets: [{ name: 'Lead', command: 'claude --model claude-opus-5-5 --add-dir ../../..', maestro: true }],
@@ -25,34 +25,54 @@ const tools = (over = {}) => ({
 
 test('nothing is missing when the CLIs, models and ECC are there', () => {
   assert.deepEqual(missingPrerequisites(manifest, tools()), []);
+  assert.deepEqual(resolveAgents(manifest, tools()), { models: new Map([['A', 'gpt-x'], ['B', 'gemini-x']]), unavailable: [] });
 });
 
-test('every missing item is listed together, and a missing CLI is not also probed for models', () => {
+test('whole-run problems are listed together: maestri or a preset CLI, an unknown --model agent, ECC', () => {
   const problems = missingPrerequisites(manifest, tools({
-    onPath: (bin) => bin !== 'agy',
-    codexModels: () => codexList('other'),
+    onPath: (bin) => bin !== 'maestri',
     claudePlugins: () => 'Installed plugins:\n\n  ❯ impeccable@impeccable\n',
-  }));
+  }), { overrides: new Map([['Z', 'any']]) });
   assert.deepEqual(problems, [
-    'agy is not on PATH',
-    'agent "A": model "gpt-x" is not in codex debug models',
+    'maestri is not on PATH',
+    '--model Z=...: no agent named "Z" has its own launch command',
     'ECC is not installed in Claude Code (claude plugin list shows no ecc@): the Team Maestro role uses /ecc:plan',
   ]);
 });
 
-test('a model missing from agy models is named with its agent; Claude models are not checked offline', () => {
-  const problems = missingPrerequisites(manifest, tools({ agyModels: () => agyList('gemini-y') }));
-  assert.deepEqual(problems, ['agent "B": model "gemini-x" is not in agy models']);
+test('each agent runs the first listed model its CLI has; --model overrides; Claude takes the first offline', () => {
+  const listed = {
+    ...manifest,
+    agents: [
+      { name: 'A', command: 'codex -m {model}', models: ['gpt-new', 'gpt-x'] },
+      { name: 'B', command: 'agy --model {model}', models: ['gemini-big', 'gemini-x'] },
+      { name: 'E', command: 'claude --model {model}', models: ['claude-a', 'claude-b'] },
+    ],
+  };
+  assert.deepEqual(resolveAgents(listed, tools()).models,
+    new Map([['A', 'gpt-x'], ['B', 'gemini-x'], ['E', 'claude-a']]));
+  const picked = resolveAgents(listed, tools({ agyModels: () => agyList('gemini-big', 'gemini-x') }),
+    { overrides: new Map([['B', 'gemini-x']]) });
+  assert.equal(picked.models.get('B'), 'gemini-x');
 });
 
-test('a CLI that fails when asked for its models or plugins is reported once, not thrown', () => {
-  const broken = (what) => () => {
-    throw Object.assign(new Error('exit 1'), { stderr: Buffer.from(`${what} broke\nmore`) });
+test('an agent whose CLI is missing, lists none of its models or fails to list them is unavailable, not fatal', () => {
+  const broken = () => {
+    throw Object.assign(new Error('exit 1'), { stderr: Buffer.from('codex broke\nmore') });
   };
   const two = { ...manifest, agents: [...manifest.agents, { name: 'D', command: 'codex -m gpt-x' }] };
-  const problems = missingPrerequisites(two, tools({ codexModels: broken('codex'), claudePlugins: broken('claude') }));
-  assert.deepEqual(problems, [
-    'could not run codex debug models: codex broke', 'could not run claude plugin list: claude broke']);
+  assert.deepEqual(resolveAgents(two, tools({ onPath: (bin) => bin !== 'agy', codexModels: broken })).unavailable, [
+    { name: 'A', reason: 'could not run codex debug models: codex broke' },
+    { name: 'B', reason: 'agy is not on PATH' },
+    { name: 'D', reason: 'could not run codex debug models: codex broke' },
+  ]);
+  assert.deepEqual(resolveAgents(manifest, tools({ agyModels: () => agyList('gemini-y') })).unavailable,
+    [{ name: 'B', reason: '"gemini-x" not in agy models' }]);
+});
+
+test('a preset model missing from its CLI list stops the run', () => {
+  const agyLead = { ...manifest, presets: [{ name: 'Lead', command: 'agy --model gemini-z', maestro: true }] };
+  assert.deepEqual(missingPrerequisites(agyLead, tools()), ['preset "Lead": model "gemini-z" is not in agy models']);
 });
 
 test('--roles-only needs only the maestri binary', () => {

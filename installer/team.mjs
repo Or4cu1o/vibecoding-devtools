@@ -5,22 +5,43 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { missingPrerequisites, realTools } from './team-checks.mjs';
+import { missingPrerequisites, modelChoices, modelOf, realTools, resolveAgents } from './team-checks.mjs';
 
 export const TEAM_HELP = `Usage: vibecoding-devtools team [--roles-only] [--update-roles] [--dry-run]
+                         [--model <Agent>=<model id>]... [--skip-missing]
 Run inside a Maestri terminal in Maestro mode, on the machine where the agent CLIs run.
 --roles-only    Create the team's missing global roles only
 --update-roles  Also rewrite what differs from the kit: installed roles (restarts the agents that use them), the Maestro
                 preset command and the Task Runner settings file
 --dry-run       Print the full maestri commands without running them
+--model A=ID    Launch agent A with model ID instead of its list in team.json (repeatable)
+--skip-missing  Recruit the other agents when one has no model its CLI lists, or its CLI is missing; the partitura is
+                then not saved, since the team is incomplete
 Without --roles-only it also writes the Task Runner settings file to ~/.vibecoding-devtools/team/, creates the Maestro
 preset, recruits the agents, notes and portal you do not reach yet, wires them, and saves the global partitura unless
 one with its name exists.
-Before any change, also with --dry-run, it checks read-only that the CLIs, the models in team.json and ECC in Claude
-Code exist; missing items or conflicts stop the run with exit 1. If a run fails midway, run the same command again: it
+Each agent runs the first model of its team.json list that its CLI lists (agy models, codex debug models). Before any
+change, also with --dry-run, it checks read-only the CLIs, those models and ECC in Claude Code; missing items or
+conflicts stop the run with exit 1. If a run fails midway, run the same command again: it
 skips what exists and finishes the rest.`;
 
-const FLAGS = ['--roles-only', '--update-roles', '--dry-run'];
+const FLAGS = ['--roles-only', '--update-roles', '--dry-run', '--skip-missing'];
+
+// argv to options; `--model A=ID` and `--model=A=ID` repeat. Returns { error } on a malformed argument.
+export function parseTeamArgs(argv) {
+  const overrides = new Map();
+  for (let i = 0; i < argv.length; i++) {
+    const arg = argv[i];
+    if (FLAGS.includes(arg)) continue;
+    const value = arg === '--model' ? argv[++i] : arg.startsWith('--model=') ? arg.slice('--model='.length) : null;
+    if (value === null) return { error: `Unknown argument: ${arg}` };
+    const match = /^([^=]+)=(\S+)$/.exec(value ?? '');
+    if (!match) return { error: `--model needs <Agent>=<model id>, got: ${value ?? '(nothing)'}` };
+    overrides.set(match[1], match[2]);
+  }
+  return { rolesOnly: argv.includes('--roles-only'), updateRoles: argv.includes('--update-roles'),
+    dryRun: argv.includes('--dry-run'), skipMissing: argv.includes('--skip-missing'), overrides };
+}
 
 // `- "Name"` entries of `maestri role|preset|partitura list`.
 export const listedNames = (output) => [...output.matchAll(/^\s*- "([^"]+)"/gm)].map((m) => m[1]);
@@ -62,9 +83,15 @@ function shellArgument(value) {
   return /^[\w./\\:@-]+$/.test(value) ? value : `"${value}"`;
 }
 
-function agentCommand(agent, home) {
-  if (!agent.settingsFile) return agent.command;
-  return agent.command.replace('{settings}', () => shellArgument(settingsPath(home, agent.settingsFile)));
+// The command with its model (the resolved one, else the first choice) and its settings path filled in.
+function agentCommand(agent, home, model = modelChoices(agent)[0]) {
+  let command = agent.command;
+  if (command.includes('{model}')) command = command.replace('{model}', () => model);
+  else if (model && modelOf(command) !== model) {
+    command = command.replace(/((?:^|\s)(?:--model|-m)[ =])\S+/, (_, flag) => `${flag}${model}`);
+  }
+  if (!agent.settingsFile) return command;
+  return command.replace('{settings}', () => shellArgument(settingsPath(home, agent.settingsFile)));
 }
 
 // Files the team needs on the machine that runs the agents: [{ path, content }].
@@ -122,7 +149,7 @@ export function teamConflicts(manifest, read, existing, options = {}) {
 
 // Pure plan: maestri argument lists, skipping what already exists.
 export function teamCommands(manifest, read, existing, options = {}) {
-  const { rolesOnly = false, updateRoles = false, home = os.homedir() } = options;
+  const { rolesOnly = false, updateRoles = false, home = os.homedir(), models = new Map(), skip = new Set() } = options;
   const commands = [];
   for (const { role, text } of kitRoles(manifest, read)) {
     if (!existing.roles.has(role)) commands.push(['role', 'create', role, text, '--scope', 'global']);
@@ -137,26 +164,31 @@ export function teamCommands(manifest, read, existing, options = {}) {
     if (!found) commands.push(['preset', 'create', preset.name, ...settings, '--quick-start', 'off']);
     else if (updateRoles && presetDiffers(found, preset)) commands.push(['preset', 'set', preset.name, ...settings]);
   }
-  for (const agent of manifest.agents.filter((a) => !existing.canvas.agents.has(a.name))) {
-    const launch = agent.preset ? ['--preset', agent.preset] : ['--command', agentCommand(agent, home)];
+  // Agents left out (--skip-missing) get no recruit and no rope.
+  const here = (name) => !skip.has(name);
+  for (const agent of manifest.agents.filter((a) => !existing.canvas.agents.has(a.name) && here(a.name))) {
+    const launch = agent.preset ? ['--preset', agent.preset]
+      : ['--command', agentCommand(agent, home, models.get(agent.name))];
     commands.push(['recruit', agent.name, '--role', agent.role, '--color', agent.color, '--icon', agent.icon, ...launch]);
   }
   const others = manifest.agents.map((a) => a.name).filter((n) => n !== manifest.maestro);
-  for (const [a, b] of [...others.map((n) => [manifest.maestro, n]), ...manifest.peers]) commands.push(['connect', a, b]);
+  for (const [a, b] of [...others.map((n) => [manifest.maestro, n]), ...manifest.peers]) {
+    if (here(a) && here(b)) commands.push(['connect', a, b]);
+  }
   for (const note of manifest.notes) {
     if (!existing.canvas.notes.has(note.name)) commands.push(['note', 'create', noteText(read(note.file)), '--name', note.name, '--color', note.color]);
-    for (const agent of note.connect) commands.push(['connect', note.name, agent]);
+    for (const agent of note.connect.filter(here)) commands.push(['connect', note.name, agent]);
   }
   for (const page of manifest.fichario.pages.filter((p) => !existing.canvas.notes.has(p.name))) {
     commands.push(['note', 'create', noteText(read(page.file)), '--name', page.name, '--stack', manifest.fichario.name]);
   }
-  for (const agent of manifest.fichario.connect) commands.push(['connect', manifest.fichario.name, agent]);
+  for (const agent of manifest.fichario.connect.filter(here)) commands.push(['connect', manifest.fichario.name, agent]);
   for (const portal of manifest.portals) {
     if (!existing.canvas.portals.has(portal.name)) commands.push(['portal', 'create', portal.url, portal.name]);
-    for (const agent of portal.connect) commands.push(['connect', agent, portal.name]);
+    for (const agent of portal.connect.filter(here)) commands.push(['connect', agent, portal.name]);
   }
   const { partitura } = manifest;
-  if (!existing.partituras.has(partitura.name)) {
+  if (!existing.partituras.has(partitura.name) && !skip.size) {
     commands.push(['partitura', 'create', partitura.name, ...manifest.agents.map((a) => a.name), '--without-me',
       '--scope', 'global', '--commands', 'on', '--note-text', 'on', '--chat-history', 'off',
       '--description', partitura.description, '--icon', partitura.icon, '--color', partitura.color]);
@@ -190,9 +222,19 @@ const writeTeamFile = ({ path: file, content }) => {
 };
 
 // Everything read-only: prerequisites, then what Maestri and the home folder hold now. Throws before any change.
-function planInstall({ manifest, read, run, bin, home, tools, options }) {
-  const missing = missingPrerequisites(manifest, tools, { maestri: bin, rolesOnly: options.rolesOnly });
-  if (missing.length) throw new Error(`Nothing changed. Missing prerequisites:\n- ${missing.join('\n- ')}`);
+function planInstall({ manifest, read, run, bin, home, tools, options, out }) {
+  const missing = missingPrerequisites(manifest, tools,
+    { maestri: bin, rolesOnly: options.rolesOnly, overrides: options.overrides });
+  const resolved = options.rolesOnly ? { models: new Map(), unavailable: [] }
+    : resolveAgents(manifest, tools, { overrides: options.overrides });
+  const reasons = (unavailable) => unavailable.map(({ name, reason }) => `${name}: ${reason}`);
+  const noModel = (lines) => `Agents with no model to run:\n- ${lines.join('\n- ')}\nPick one with --model `
+    + '<Agent>=<model id> (see agy models or codex debug models), or rerun with --skip-missing to recruit the others.';
+  if (missing.length) {
+    const lines = options.skipMissing ? [] : reasons(resolved.unavailable);
+    throw new Error(`Nothing changed. Missing prerequisites:\n- ${missing.join('\n- ')}`
+      + (lines.length ? `\n${noModel(lines)}` : ''));
+  }
   const list = run(bin, ['list']);
   if (!/maestro: true/.test(list.split('\n\n')[0])) throw new Error('Run this from a Maestri terminal in Maestro mode.');
   const roleNames = new Set(listedNames(run(bin, ['role', 'list'])));
@@ -208,6 +250,20 @@ function planInstall({ manifest, read, run, bin, home, tools, options }) {
     canvas: canvasEntries(list),
     partituras: new Set(listedNames(run(bin, ['partitura', 'list']))),
   };
+  if (!options.rolesOnly) {
+    // Only agents still to recruit need a model: the ones on the canvas keep the command they were launched with.
+    const recruit = (name) => !existing.canvas.agents.has(name);
+    const unavailable = resolved.unavailable.filter((u) => recruit(u.name));
+    const lines = reasons(unavailable);
+    if (lines.length && !options.skipMissing) throw new Error(`Nothing changed. ${noModel(lines)}`);
+    for (const agent of manifest.agents.filter((a) => recruit(a.name) && resolved.models.has(a.name))) {
+      const [first] = modelChoices(agent);
+      const model = resolved.models.get(agent.name);
+      if (model !== first) out(`${agent.name} runs ${model} (first choice ${first}).`);
+    }
+    if (lines.length) out(`Left out (--skip-missing), so the partitura is not saved:\n- ${lines.join('\n- ')}`);
+    Object.assign(options, { models: resolved.models, skip: new Set(unavailable.map((u) => u.name)) });
+  }
   const conflicts = teamConflicts(manifest, read, existing, options);
   if (conflicts.length) throw new Error(`Nothing changed. Conflicts:\n- ${conflicts.join('\n- ')}`);
   return [
@@ -224,16 +280,16 @@ export async function teamMain(argv, { kit = fileURLToPath(new URL('../', import
   err = console.error, env = process.env, home = os.homedir(), tools = realTools({ env }),
   run = (bin, args) => execFileSync(bin, args, { encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 }) } = {}) {
   if (argv.includes('--help')) { out(TEAM_HELP); return 0; }
-  const unknown = argv.filter((a) => !FLAGS.includes(a));
-  if (unknown.length) { err(`Unknown argument: ${unknown[0]}\n${TEAM_HELP}`); return 2; }
-  const options = { rolesOnly: argv.includes('--roles-only'), updateRoles: argv.includes('--update-roles'), home };
-  const dryRun = argv.includes('--dry-run');
+  const parsed = parseTeamArgs(argv);
+  if (parsed.error) { err(`${parsed.error}\n${TEAM_HELP}`); return 2; }
+  const { dryRun, ...flags } = parsed;
+  const options = { ...flags, home };
   const dir = path.join(kit, 'team');
   const read = (file) => fs.readFileSync(path.join(dir, file), 'utf8');
   const bin = env.MAESTRI_CLI || 'maestri';
   let steps;
   try {
-    steps = planInstall({ manifest: JSON.parse(read('team.json')), read, run, bin, home, tools, options });
+    steps = planInstall({ manifest: JSON.parse(read('team.json')), read, run, bin, home, tools, options, out });
   } catch (e) {
     err(e.stderr?.toString().trim() || e.message);
     return 1;

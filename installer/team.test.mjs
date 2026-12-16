@@ -125,6 +125,7 @@ test('manifest references existing files and known agents', () => {
   for (const agent of manifest.agents) {
     assert.ok(fs.existsSync(path.join(teamDir, agent.roleFile)), agent.roleFile);
     assert.ok(Boolean(agent.preset) !== Boolean(agent.command), agent.name);
+    assert.equal(Boolean(agent.command?.includes('{model}')), Boolean(agent.models?.length), agent.name);
     if (agent.settingsFile) JSON.parse(read(agent.settingsFile));
   }
   const endpoints = [...manifest.peers.flat(), ...manifest.notes.flatMap((n) => n.connect),

@@ -35,6 +35,10 @@ Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https
 
 ### Fixed
 
+- `team`: each Codex and Antigravity agent has a `models` list in order of preference and runs the first one its
+  account lists, so a model missing from the account no longer stops the whole team. `--model <Agent>=<id>` sets one
+  agent's model and `--skip-missing` recruits the others when an agent has no model (the partitura is then not saved).
+  Every stop reason is still listed together (#5).
 - `antigravity` reference, verified on 1.5.10 with Google AI Ultra: launch with `--model <id>` and no `--effort`,
   since an `--effort` that differs from the id's suffix stops the CLI; Gemini 4 models, Orchestrator and plans; the
   two Ultra pools, with Argon inside the Gemini group; `agy -p "/usage" --output-format json` reads quota without a
