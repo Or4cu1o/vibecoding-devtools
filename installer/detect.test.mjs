@@ -8,7 +8,7 @@ import { thirdPartyActions } from "./third-party.mjs";
 import * as thirdPartyApi from "./third-party.mjs";
 import { main, summarizePlan } from "./cli.mjs";
 import { detectCli, detectInstalled, detectAll, expand, extractVersion, detectStacks, checkNode,
-  findIn, checkTool, parsePlugins } from "./detect.mjs";
+  findIn, checkTool, parsePlugins, CODEX_MARKETPLACES } from "./detect.mjs";
 
 const WIN = process.platform === "win32";
 
@@ -151,10 +151,14 @@ test("Plugin queries use detected binaries, official arguments, fake home and la
       ? '{"plugins":[{"name":"impeccable","version":"4.8.0","installed":true}]}'
       : "ecc@ecc installed, enabled 2.2.3\n" };
   } });
-  assert.equal(calls.length, 3);
+  // Codex lists only the kit's marketplaces (#3): one call each, then Claude and Antigravity once.
+  const expected = [["claude", ["plugin", "list"]],
+    ...CODEX_MARKETPLACES.map((name) => ["codex", ["plugin", "list", "--marketplace", name]]),
+    ["agy", ["plugin", "list", "--json"]]];
+  assert.equal(calls.length, expected.length);
   for (const [i, c] of calls.entries()) {
-    assert.equal(c.cmd, clis[i].filePath);
-    assert.deepEqual(c.args, ["plugin", "list", ...(i === 2 ? ["--json"] : [])]);
+    assert.equal(c.cmd, path.join(home, `${expected[i][0]}.exe`));
+    assert.deepEqual(c.args, expected[i][1]);
     assert.equal(c.options.timeout, 30000);
     assert.equal(c.options.maxBuffer, 64 * 1024 * 1024);
     assert.equal(c.options.cwd, home);
@@ -182,13 +186,13 @@ test("Codex tables over 2 MB preserve ECC and Impeccable for third-party plannin
   const installed = detectInstalled({ home, clis, executePlugins: (cmd, args, options) => {
     calls++;
     assert.equal(cmd, clis[0].filePath);
-    assert.deepEqual(args, ["plugin", "list"]);
+    assert.deepEqual(args, ["plugin", "list", "--marketplace", CODEX_MARKETPLACES[calls - 1]]);
     assert.equal(options.timeout, 30000);
     assert.equal(options.maxBuffer, 64 * 1024 * 1024);
     // Local fixture process exercises spawnSync stdout limits without CLI or network access.
     return spawnSync(process.execPath, ["-e", code], options);
   } });
-  assert.equal(calls, 1);
+  assert.equal(calls, CODEX_MARKETPLACES.length);
   assert.equal(installed.plugins.codex.state, "known");
   assert.ok(Buffer.byteLength(installed.plugins.codex.output) > 2 * 1024 * 1024);
   assert.equal(installed.plugins.codex.items.find((i) => i.name === "ecc@ecc").installed, true);
@@ -358,7 +362,12 @@ test("Three real empty lists allow complete ECC and Impeccable installation", as
     gitleaks: { ok: false, error: "missing" }, clis,
     project: { inRepository: true, root: project, stacks: [] },
     installed: detectInstalled({ home: received, project, clis,
-      executePlugins: () => ({ status: 0, stdout: outputs[["claude", "codex", "agy"][query++]] }) }),
+      // Codex lists each kit marketplace, so the answer follows the arguments, not the call order.
+      executePlugins: (cmd, args) => {
+        query++;
+        const cli = args.includes("--json") ? "agy" : args.includes("--marketplace") ? "codex" : "claude";
+        return { status: 0, stdout: outputs[cli] };
+      } }),
     });
   };
   const thirdParty = { ...thirdPartyApi, fetchEcc(cache) {
@@ -601,4 +610,23 @@ test("Explicit home reaches --version subprocesses and Windows USERPROFILE paths
   assert.equal(result.state, "off-path");
   assert.equal(result.version, "1.2.3");
   assert.equal(fs.readFileSync(path.join(home, "home-received.txt"), "utf8").trim(), home);
+});
+
+test("Codex per-marketplace lists: an absent marketplace is empty, and a timeout says so (#3)", (t) => {
+  const home = installedHome(t);
+  fs.mkdirSync(path.join(home, ".codex"));
+  const clis = [{ id: "codex", filePath: path.join(home, "codex.exe"), state: "ok" }];
+  const answers = {
+    ecc: "Marketplace `ecc`\n/x/.agents/plugins/marketplace.json\n\nPLUGIN   STATUS              VERSION  SOURCE\n"
+      + "ecc@ecc  installed, enabled  2.2.3    /x\n",
+    impeccable: "No plugins found in marketplace `impeccable`.\n",
+  };
+  const found = detectInstalled({ home, clis, executePlugins: (cmd, args) => ({ status: 0, stdout: answers[args.at(-1)] }) });
+  assert.equal(found.plugins.codex.state, "known");
+  assert.deepEqual(found.plugins.codex.items.map((i) => [i.name, i.installed]), [["ecc@ecc", true]]);
+
+  const slow = detectInstalled({ home, clis, executePlugins: () => ({
+    error: Object.assign(new Error("spawnSync codex.exe ETIMEDOUT"), { code: "ETIMEDOUT" }) }) });
+  assert.equal(slow.plugins.codex.state, "unknown");
+  assert.match(slow.plugins.codex.error, /plugin list --marketplace ecc took longer than 30 s \(ETIMEDOUT\)/);
 });

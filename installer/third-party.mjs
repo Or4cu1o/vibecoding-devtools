@@ -43,7 +43,7 @@ function findPlugin(detection, cli, owner, scope) {
   const uniqueList = detection.installed?.plugins?.[cli] ?? detection.plugins?.[cli];
   const items = Array.isArray(uniqueList) ? uniqueList
     : uniqueList?.state === "known" && Array.isArray(uniqueList.items) ? uniqueList.items : null;
-  if (!items || items.some((item) => typeof item?.installed !== "boolean")) return { known: false };
+  if (!items || items.some((item) => typeof item?.installed !== "boolean")) return { known: false, error: uniqueList?.error };
   const plugin = items.find((item) => {
     // User/global plugins are also loaded in projects. Claude calls global scope "user".
     const pluginScope = item.scope === "user" ? "global" : item.scope;
@@ -102,10 +102,10 @@ export function thirdPartyActions(choices, detection = {}, paths = {}) {
     return true;
   };
   const situation = (owner, cli, method) => {
-    const { known, plugin } = findPlugin(detection, cli, owner, choices.scope);
+    const { known, plugin, error } = findPlugin(detection, cli, owner, choices.scope);
     if (!known) {
       const name = owner === "ecc" ? "ECC" : "Impeccable";
-      actions.warnings.push(`Could not confirm whether ${name} is already installed as a plugin in ${cli}; installation blocked.`);
+      actions.warnings.push(`Could not confirm whether ${name} is already installed as a plugin in ${cli}; installation blocked${error ? ` (${error})` : ""}.`);
       return "conflict";
     }
     if (plugin) {
