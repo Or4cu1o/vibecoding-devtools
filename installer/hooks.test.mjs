@@ -9,7 +9,8 @@ import { buildPlan, reconcileUpdate } from './plan.mjs';
 import { hookActions, CODEX_HOOK_APPROVAL } from './hooks.mjs';
 import { execute, uninstall } from './execute.mjs';
 import { readState, statePath } from './state.mjs';
-import { main, summarizePlan } from './cli.mjs';
+import { summarizePlan } from './cli.mjs';
+import { main } from './test-cli-choice.mjs';
 import { jsonMergeSnapshot, jsonMergeSituation, mergeJson } from './json-merge.mjs';
 
 const kit = fileURLToPath(new URL('../', import.meta.url));

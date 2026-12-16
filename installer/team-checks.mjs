@@ -93,12 +93,18 @@ export function missingPrerequisites(manifest, tools, { maestri = 'maestri', rol
 // The model each agent with its own command runs: the `--model` override, else the first of its choices that its CLI
 // lists (a CLI without a model list, such as Claude Code, takes the first). Agents whose CLI is missing, or with no
 // listed choice, go to `unavailable` with the reason.
-export function resolveAgents(manifest, tools, { overrides = new Map() } = {}) {
+// `chosen`, when given, is the set of CLIs the user picked in the kit install: an agent on another CLI is left out,
+// since an installed CLI may have no account behind it.
+export function resolveAgents(manifest, tools, { overrides = new Map(), chosen = null } = {}) {
   const models = new Map();
   const unavailable = [];
   const catalogs = new Map();
   for (const agent of manifest.agents.filter((a) => a.command)) {
     const bin = binaryOf(agent.command);
+    if (chosen && !chosen.has(bin)) {
+      unavailable.push({ name: agent.name, reason: `${bin} was not chosen in the kit install (--clis ${[...chosen].join(',')})` });
+      continue;
+    }
     if (!tools.onPath(bin)) { unavailable.push({ name: agent.name, reason: `${bin} is not on PATH` }); continue; }
     const tooOld = bin === 'codex' && codexTooOld(agent, tools);
     if (tooOld) { unavailable.push({ name: agent.name, reason: tooOld }); continue; }

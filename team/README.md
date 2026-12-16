@@ -81,7 +81,8 @@ checks read-only that everything the launch commands need exists, lists what is 
   offline list;
 - ECC in Claude Code (`claude plugin list` shows `ecc@`), because the Team Maestro role uses `/ecc:plan`.
 
-An agent with none of its models, or whose CLI is missing, stops the run with the others still listed. Give it a model
+An agent with none of its models, whose CLI is missing, or whose CLI was not chosen in the kit install (`--clis`, saved
+in `~/.vibecoding-devtools/state.json`), stops the run with the others still listed. Give it a model
 the account has with `--model <Agent>=<model id>` (repeatable), or add `--skip-missing` to recruit the rest of the
 team without it; the partitura is then not saved, since the team is incomplete.
 

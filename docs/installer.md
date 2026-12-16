@@ -57,7 +57,8 @@ npx vibecoding-devtools@1.1.0 update      # updates using saved choices
 3. **Project:** when running inside a repository, detects the stack from files (`package.json`, `tsconfig.json`,
    `pyproject.toml`, `go.mod`, `Cargo.toml`, `pom.xml`, `composer.json`, `Gemfile`...) to suggest ECC rules.
 4. **Panel:**
-   - Target CLIs (detected ones are selected).
+   - Which CLIs the user uses, none preselected: a CLI can be installed with no account or subscription behind it.
+     ECC and Impeccable are then offered only on the chosen CLIs.
    - Scope: global or project.
    - Kit: rules, skills and hooks; secret scanning by default, protocol checks only with the Maestri pack.
    - ECC: which CLIs (Claude Code or Codex); ECC hooks (disabled by default); project stack rule packages.
@@ -73,6 +74,8 @@ npx vibecoding-devtools@1.1.0 update      # updates using saved choices
    `/hooks`).
 
 Without the panel: the same choices through flags and `--yes`, for reinstalling or running in CI (`--help` lists flags).
+`--clis` is required there, unless `update` reuses saved choices: the installer never takes every installed CLI on its
+own, and stops with the installed list and an example (`--clis none` installs only ECC or Impeccable).
 Exit codes: `0` success; `1` something skipped, blocked or failed; `2` usage error.
 
 ## Architecture
