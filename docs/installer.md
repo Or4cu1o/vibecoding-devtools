@@ -242,12 +242,13 @@ Uninstall removes only the kit's registrations and unchanged installed files, pr
 
 ## ECC
 
-- Pinned version: `ecc-universal@2.2.3` (tag `v2.2.3` at `github.com/affaan-m/ECC`).
-- **Modules, no profile:** `minimal` and `core` profiles include `rules-core`, which would install rules again. The
-  installer passes modules explicitly: `agents-core`, `commands-core`, `platform-configs` and `workflow-quality`, plus
-  `hooks-runtime` only if the user enables ECC hooks (equivalent to `core` without rules).
-- Claude Code: `npx ecc-universal@2.2.3 install --target claude --modules <modules>`, which records installed items and
-  supports uninstall.
+- Pinned version: 2.2.3 (tag `v2.2.3` at `github.com/affaan-m/ECC`).
+- Claude Code: native plugin, `claude plugin marketplace add https://github.com/affaan-m/ECC.git#v2.2.3 --scope <s>`
+  and `claude plugin install ecc@ecc --scope <s>`, with `<s>` `user` (global) or `project`; uninstall runs
+  `claude plugin uninstall ecc@ecc --scope <s>`. The plugin names agents and commands `ecc:<name>` (`/ecc:plan`), as
+  ECC's `agents.md` rule says. It always loads ECC's hooks: turn single ones off with `ECC_DISABLED_HOOKS`, or GateGuard
+  with `ECC_GATEGUARD=off`, in the `env` of `settings.json`. An earlier `npx ecc-universal` install stays as it is;
+  to move to the plugin, run `npx ecc-universal@2.2.3 uninstall --target claude` and install again.
 - Codex: native plugin (`codex plugin marketplace add affaan-m/ECC@v2.2.3` and `codex plugin add ecc@ecc`); hooks need
   approval in `/hooks`. The installer still copies and routes rules from the `common` package.
 - Antigravity: ECC is not installed; no ECC commands, rules or flattening.
@@ -257,10 +258,13 @@ Uninstall removes only the kit's registrations and unchanged installed files, pr
 
 ## Impeccable
 
-- Pinned version: `impeccable@4.8.0` on npm (tag `cli-v4.8.0` at `github.com/pbakaus/impeccable`), in every command.
-- `npx impeccable@4.8.0 install --providers=<claude,codex,antigravity> --scope=<project|global> -y`. Without a TTY,
-  always
-  pass `-y` and `--providers`, otherwise the command waits for input.
+- Pinned version: 4.8.0 (npm `impeccable@4.8.0`; tags `cli-v4.8.0` and `skill-v4.8.0` at
+  `github.com/pbakaus/impeccable`).
+- Claude Code: native plugin, `claude plugin marketplace add https://github.com/pbakaus/impeccable.git#skill-v4.8.0
+  --scope <s>` and `claude plugin install impeccable@impeccable --scope <s>`. An Impeccable skill already in
+  `.claude/skills/` (an earlier npx install) is kept, and no plugin is added on top of it.
+- Codex and Antigravity: `npx impeccable@4.8.0 install --providers=<codex,antigravity> --scope=<project|global> -y`.
+  Without a TTY, always pass `-y` and `--providers`, otherwise the command waits for input.
 - In project scope, runs at the project root; globally, the user's home is the working folder (verified with 4.8.0,
   outside a git repository). No uninstall: the report lists what it created.
 - On Antigravity, only the skill is installed, without a hook. Writes to `.agent/`; check that the skill does not load
