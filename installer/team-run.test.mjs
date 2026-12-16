@@ -205,7 +205,7 @@ test('an agent with no model to run stops the run with the way out; --skip-missi
     && !id.startsWith('gemini-4-hydrogen-m')).map((id) => `${id}\tName`).join('\n') });
   const stopped = session(t, { tools });
   assert.equal(await stopped.team(), 1);
-  assert.deepEqual(stopped.maestri.calls, []);
+  assert.deepEqual(stopped.maestri.mutations(), []);
   assert.match(stopped.log.err.join('\n'), /Agents with no model to run:\n- Retina: "gemini-4-hydrogen-high", "gemini-4-hydrogen-medium" not in agy models\n.*--skip-missing/s);
 
   const { maestri, log, team } = session(t, { tools });
@@ -224,4 +224,16 @@ test('--model sets one agent\'s model, and a malformed --model is a usage error'
   const bad = session(t);
   assert.equal(await bad.team('--model', 'Retina'), 2);
   assert.match(bad.log.err[0], /--model needs <Agent>=<model id>/);
+});
+
+test('an agent already on the canvas keeps its command: no model needed, no fallback reported', async (t) => {
+  const tools = okTools({ agyModels: () => modelsOf('agy').filter((id) => !id.startsWith('gemini-4-hydrogen-h')
+    && !id.startsWith('gemini-4-hydrogen-m') && !id.includes('carbon')).map((id) => `${id}\tName`).join('\n') });
+  const maestri = fakeMaestri();
+  maestri.agents.set('Retina', 'Visual QA Inspector');
+  maestri.agents.set('Forja', 'Backend Engineer');
+  const { log, team } = session(t, { maestri, tools });
+  assert.equal(await team('--dry-run'), 0);
+  assert.equal(log.out.some((l) => l.startsWith('Forja runs') || l.startsWith('Left out')), false);
+  assert.ok(log.out.includes('Alicerce runs gemini-4-hydrogen-xhigh (first choice gemini-4-carbon-high).'));
 });

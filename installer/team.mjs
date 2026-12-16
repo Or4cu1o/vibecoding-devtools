@@ -225,24 +225,15 @@ const writeTeamFile = ({ path: file, content }) => {
 function planInstall({ manifest, read, run, bin, home, tools, options, out }) {
   const missing = missingPrerequisites(manifest, tools,
     { maestri: bin, rolesOnly: options.rolesOnly, overrides: options.overrides });
-  const { models, unavailable } = options.rolesOnly ? { models: new Map(), unavailable: [] }
+  const resolved = options.rolesOnly ? { models: new Map(), unavailable: [] }
     : resolveAgents(manifest, tools, { overrides: options.overrides });
-  const lines = unavailable.map(({ name, reason }) => `${name}: ${reason}`);
-  const stopping = lines.length && !options.skipMissing;
-  if (missing.length || stopping) {
-    const parts = [...(missing.length ? [`Missing prerequisites:\n- ${missing.join('\n- ')}`] : []),
-      ...(stopping ? [`Agents with no model to run:\n- ${lines.join('\n- ')}\nPick one with --model `
-        + '<Agent>=<model id> (see agy models or codex debug models), or rerun with --skip-missing to recruit the '
-        + 'others.'] : [])];
-    throw new Error(`Nothing changed. ${parts.join('\n')}`);
-  }
-  if (!options.rolesOnly) {
-    for (const agent of manifest.agents.filter((a) => models.has(a.name))) {
-      const [first] = modelChoices(agent);
-      if (models.get(agent.name) !== first) out(`${agent.name} runs ${models.get(agent.name)} (first choice ${first}).`);
-    }
-    if (lines.length) out(`Left out (--skip-missing), so the partitura is not saved:\n- ${lines.join('\n- ')}`);
-    Object.assign(options, { models, skip: new Set(unavailable.map((u) => u.name)) });
+  const reasons = (unavailable) => unavailable.map(({ name, reason }) => `${name}: ${reason}`);
+  const noModel = (lines) => `Agents with no model to run:\n- ${lines.join('\n- ')}\nPick one with --model `
+    + '<Agent>=<model id> (see agy models or codex debug models), or rerun with --skip-missing to recruit the others.';
+  if (missing.length) {
+    const lines = options.skipMissing ? [] : reasons(resolved.unavailable);
+    throw new Error(`Nothing changed. Missing prerequisites:\n- ${missing.join('\n- ')}`
+      + (lines.length ? `\n${noModel(lines)}` : ''));
   }
   const list = run(bin, ['list']);
   if (!/maestro: true/.test(list.split('\n\n')[0])) throw new Error('Run this from a Maestri terminal in Maestro mode.');
@@ -259,6 +250,20 @@ function planInstall({ manifest, read, run, bin, home, tools, options, out }) {
     canvas: canvasEntries(list),
     partituras: new Set(listedNames(run(bin, ['partitura', 'list']))),
   };
+  if (!options.rolesOnly) {
+    // Only agents still to recruit need a model: the ones on the canvas keep the command they were launched with.
+    const recruit = (name) => !existing.canvas.agents.has(name);
+    const unavailable = resolved.unavailable.filter((u) => recruit(u.name));
+    const lines = reasons(unavailable);
+    if (lines.length && !options.skipMissing) throw new Error(`Nothing changed. ${noModel(lines)}`);
+    for (const agent of manifest.agents.filter((a) => recruit(a.name) && resolved.models.has(a.name))) {
+      const [first] = modelChoices(agent);
+      const model = resolved.models.get(agent.name);
+      if (model !== first) out(`${agent.name} runs ${model} (first choice ${first}).`);
+    }
+    if (lines.length) out(`Left out (--skip-missing), so the partitura is not saved:\n- ${lines.join('\n- ')}`);
+    Object.assign(options, { models: resolved.models, skip: new Set(unavailable.map((u) => u.name)) });
+  }
   const conflicts = teamConflicts(manifest, read, existing, options);
   if (conflicts.length) throw new Error(`Nothing changed. Conflicts:\n- ${conflicts.join('\n- ')}`);
   return [
