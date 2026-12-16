@@ -14,6 +14,7 @@ a new version of a CLI changes loading, hooks or plugins. The Antigravity hook c
 |---|---|---|---|
 | Binary | `claude` | `codex` | `agy` |
 | Version | `claude --version` | `codex --version` | `agy --version` |
+| Minimum for the team | - | 0.166 (`--approve-for-me` with `--add-dir`) | - |
 | Diagnostics | `claude doctor` | `codex doctor` | — |
 | Install (macOS, Linux) | `curl -fsSL https://claude.ai/install.sh \| bash` | `curl -fsSL https://chatgpt.com/codex/install.sh \| sh` | `curl -fsSL https://antigravity.google/cli/install.sh \| bash` |
 | Install (Windows) | `irm https://claude.ai/install.ps1 \| iex` | `irm https://chatgpt.com/codex/install.ps1 \| iex` | `irm https://antigravity.google/cli/install.ps1 \| iex` |

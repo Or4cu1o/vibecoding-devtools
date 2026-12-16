@@ -26,6 +26,23 @@ const attempt = (what, fn) => {
   }
 };
 
+// Codex before 0.166 exits at start when --approve-for-me meets --add-dir: "the effective permissions do not allow
+// additional writable roots" (seen on 0.164; the pair works from 0.166, the first version verified with it).
+const CODEX_ADD_DIR_MIN = [0, 166, 0];
+const versionOf = (text) => text?.match(/(\d+)\.(\d+)\.(\d+)/)?.slice(1).map(Number);
+const older = (a, b) => {
+  const i = a.findIndex((n, j) => n !== b[j]);
+  return i >= 0 && a[i] < b[i];
+};
+const pairsAddDir = (command) => /(?:^|\s)--approve-for-me(?:\s|$)/.test(command) && /(?:^|\s)--add-dir[ =]/.test(command);
+const codexTooOld = (agent, tools) => {
+  if (!pairsAddDir(agent.command)) return null;
+  const found = versionOf(attempt('codex --version', () => tools.codexVersion?.()).value);
+  if (!found || !older(found, CODEX_ADD_DIR_MIN)) return null;
+  return `Codex ${found.join('.')} cannot combine --approve-for-me with --add-dir `
+    + `(needs ${CODEX_ADD_DIR_MIN.join('.')} or later): update Codex`;
+};
+
 const catalog = (catalogs, bin, tools) => {
   if (!catalogs.has(bin)) {
     const { source, read } = MODEL_LISTS[bin];
@@ -83,6 +100,8 @@ export function resolveAgents(manifest, tools, { overrides = new Map() } = {}) {
   for (const agent of manifest.agents.filter((a) => a.command)) {
     const bin = binaryOf(agent.command);
     if (!tools.onPath(bin)) { unavailable.push({ name: agent.name, reason: `${bin} is not on PATH` }); continue; }
+    const tooOld = bin === 'codex' && codexTooOld(agent, tools);
+    if (tooOld) { unavailable.push({ name: agent.name, reason: tooOld }); continue; }
     const choices = overrides.has(agent.name) ? [overrides.get(agent.name)] : modelChoices(agent);
     if (!choices.length) continue;
     if (!MODEL_LISTS[bin]) { models.set(agent.name, choices[0]); continue; }
@@ -114,6 +133,7 @@ const runCli = (bin, args) => execFileSync(bin, args,
 export const realTools = ({ env = process.env, platform = process.platform } = {}) => ({
   onPath: (bin) => onPath(bin, env, platform),
   codexModels: () => runCli('codex', ['debug', 'models']),
+  codexVersion: () => runCli('codex', ['--version']),
   agyModels: () => runCli('agy', ['models']),
   claudePlugins: () => runCli('claude', ['plugin', 'list']),
 });
