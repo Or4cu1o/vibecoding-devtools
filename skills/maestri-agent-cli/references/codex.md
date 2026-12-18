@@ -116,6 +116,13 @@ Neither `-a never` nor an allow rule list creates a strict commands-only boundar
 if that is required. Do not combine limited-agent grants with `--approve-for-me`, which can approve other requests.
 `--dangerously-bypass-approvals-and-sandbox` removes both safeguards: use only at the user's explicit request.
 
+## Lean launch
+
+`--disable plugins --disable apps` drops plugin skills, hooks and app tools for the session: the prompt went from 98.8k
+to about 82k characters with ECC installed (0.171, 2026-12-18), and the ECC hook no longer asks for review at start.
+System skills such as `imagegen` stay. One plugin only: `-c plugins.<name>@<marketplace>.enabled=false`, without quotes
+around the id (quoted, it has no effect). Measure with `codex debug prompt-input "hi" | wc -c` and the same flags.
+
 ## Approval prompt
 
 ```text

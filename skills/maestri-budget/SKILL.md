@@ -126,6 +126,14 @@ You choose each agent's CLI, model and effort; the user pins the exceptions. For
 - **Start from the map.** Take the map's model for the agent on the CLIs and plans the survey found; when it is not
   available, take the map's next alternative. Stay within the `model-tiers` rule: money, authentication and security
   never run on the fast tier.
+- **Effort follows the task.** The map gives each agent the lowest effort that does its usual work. Raise it for one
+  hard task (a design costly to get wrong, a fix that failed once), then go back. High effort all the time belongs only
+  to the Maestro, whose mistakes multiply.
+- **Load only what the work needs.** Each plugin, MCP server and skill an agent carries is paid for on every turn.
+  Agents start lean: each CLI reference has the flags under **Lean launch**. When a project needs more, give it to the
+  agent that uses it: copy its settings file to one named for the project, turn on that plugin (or pass
+  `--mcp-config` with that server) and relaunch it with the new path. Adding a plugin or server that is already
+  installed is yours; installing one needs the user.
 - **Pinned stays pinned.** A model or CLI the user pinned (for example, the Maestro on Claude Code) changes only at the
   user's request. Mark it `pinned: <what>` in the ledger.
 - **Accounts:** moving an agent to another CLI on an account the survey listed is part of the map. A second account

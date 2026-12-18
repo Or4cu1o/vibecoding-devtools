@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { missingPrerequisites, realTools, resolveAgents } from './team-checks.mjs';
+import { everywherePlugins, missingPrerequisites, realTools, resolveAgents } from './team-checks.mjs';
 
 const manifest = {
   presets: [{ name: 'Lead', command: 'claude --model claude-opus-5-5 --add-dir ../../..', maestro: true }],
@@ -19,7 +19,7 @@ const tools = (over = {}) => ({
   onPath: () => true,
   codexModels: () => codexList('gpt-x'),
   agyModels: () => agyList('gemini-x'),
-  claudePlugins: () => 'Installed plugins:\n\n  ❯ ecc@ecc\n    Status: enabled\n',
+  claudePlugins: () => JSON.stringify([{ id: 'ecc@ecc', scope: 'user', enabled: true }]),
   ...over,
 });
 
@@ -28,10 +28,16 @@ test('nothing is missing when the CLIs, models and ECC are there', () => {
   assert.deepEqual(resolveAgents(manifest, tools()), { models: new Map([['A', 'gpt-x'], ['B', 'gemini-x']]), unavailable: [] });
 });
 
+test('plugin output that is not a list is a named problem; entries without an id are ignored', () => {
+  const problems = missingPrerequisites(manifest, tools({ claudePlugins: () => '{}' }));
+  assert.match(problems.join('\n'), /could not run claude plugin list --json: unexpected output/);
+  assert.deepEqual(everywherePlugins('[{}, {"id":"a@b","scope":"user","enabled":true}]'), ['a@b']);
+});
+
 test('whole-run problems are listed together: maestri or a preset CLI, an unknown --model agent, ECC', () => {
   const problems = missingPrerequisites(manifest, tools({
     onPath: (bin) => bin !== 'maestri',
-    claudePlugins: () => 'Installed plugins:\n\n  ❯ impeccable@impeccable\n',
+    claudePlugins: () => JSON.stringify([{ id: 'impeccable@impeccable', scope: 'user', enabled: true }]),
   }), { overrides: new Map([['Z', 'any']]) });
   assert.deepEqual(problems, [
     'maestri is not on PATH',

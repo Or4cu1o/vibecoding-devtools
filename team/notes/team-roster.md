@@ -4,22 +4,22 @@ Permanent team record. Owner: Regente. Project facts go in the `Project Context`
 
 ## Agents
 
-Current assignment (updated 2026-11-18). Regente keeps it in step with the terminals: after a model change, update
+Current assignment (updated 2026-12-18). Regente keeps it in step with the terminals: after a model change, update
 the row and this date. The map's review date below changes only when its benchmarks are reviewed.
 
 | Name | Role | CLI | Model · effort | Control |
 |---|---|---|---|---|
 | Regente | Team Maestro | Claude Code | Opus 5.5 · high | pinned: CLI and model |
-| Bússola | UX/UI Designer | Claude Code | Opus 5.5 · high | Regente |
-| Vitral | Frontend Engineer | Claude Code | Sonnet 5.5 · high | Regente |
+| Bússola | UX/UI Designer | Claude Code | Sonnet 5.5 · medium | Regente |
+| Vitral | Frontend Engineer | Claude Code | Sonnet 5.5 · medium | Regente |
 | Sentinela | AppSec Auditor | Claude Code | Opus 5.5 · medium, no Edit/Write | Regente |
-| Crivo | Code Reviewer | Claude Code | Sonnet 5.5 · high, no Edit/Write | Regente |
-| Alicerce | Backend Architect | Antigravity | gemini-4-carbon-high | Regente |
-| Forja | Backend Engineer | Antigravity | gemini-4-carbon-high | Regente |
-| Guindaste | DevOps Engineer | Antigravity | gemini-4-carbon-high | Regente |
-| Sonda | Research Analyst | Antigravity | gemini-4-carbon-high | Regente |
-| Ensaio | QA Engineer | Antigravity | gemini-4-hydrogen-xhigh | Regente |
-| Retina | Visual QA Inspector | Antigravity | gemini-4-hydrogen-high | Regente |
+| Crivo | Code Reviewer | Claude Code | Sonnet 5.5 · medium, no Edit/Write | Regente |
+| Alicerce | Backend Architect | Antigravity | gemini-4-carbon-medium | Regente |
+| Forja | Backend Engineer | Antigravity | gemini-4-hydrogen-high | Regente |
+| Guindaste | DevOps Engineer | Antigravity | gemini-4-hydrogen-high | Regente |
+| Sonda | Research Analyst | Antigravity | gemini-4-carbon-medium | Regente |
+| Ensaio | QA Engineer | Antigravity | gemini-4-hydrogen-medium | Regente |
+| Retina | Visual QA Inspector | Antigravity | gemini-4-hydrogen-medium | Regente |
 | Formiga | Task Runner | Antigravity | gemini-3.8-flash-medium, limited | Regente |
 | Aquarela | Visual Asset Designer | Codex | gpt-6.2-sol · low + imagegen | Regente |
 
@@ -32,19 +32,22 @@ first choice the environment survey finds available; move right when it is not, 
 | Agent | Tier | First | Second | Third |
 |---|---|---|---|---|
 | Regente | Deep | Claude Opus 5.5 high (pinned) | - | - |
-| Bússola | Visual, validated | Claude Opus 5.5 high (validated for design) | Claude Sonnet 5.5 high | Gemini 4 Hydrogen xhigh |
-| Vitral | Standard, visual | Claude Sonnet 5.5 high | Gemini 4 Hydrogen xhigh | GPT-6.2 Sol high |
-| Alicerce | Deep | Gemini 4 Carbon high | Claude Opus 5.5 high | GPT-6.2 Astra high |
-| Forja | Standard (builder) | Gemini 4 Carbon high | Claude Sonnet 5.5 high | GPT-6.2 Sol medium |
-| Guindaste | Deep (deploy, CI, secrets) | Gemini 4 Carbon high | Claude Opus 5.5 medium | GPT-6.2 Astra high |
-| Sonda | Deep | Gemini 4 Carbon high | Claude Opus 5.5 high | - |
-| Ensaio | Standard | Gemini 4 Hydrogen xhigh | Claude Sonnet 5.5 medium | GPT-6.2 Sol medium |
-| Retina | Standard, visual | Gemini 4 Hydrogen high | Claude Sonnet 5.5 medium | - |
-| Crivo | Standard reviewer | Claude Sonnet 5.5 high | Claude Opus 5.5 medium | Gemini 4 Carbon high |
-| Sentinela | Deep, security | Claude Opus 5.5 medium | Gemini 4 Carbon high | GPT-6.2 Astra high |
+| Bússola | Standard, visual | Claude Sonnet 5.5 medium | Claude Opus 5.5 medium | Gemini 4 Hydrogen high |
+| Vitral | Standard, visual | Claude Sonnet 5.5 medium | Gemini 4 Hydrogen high | GPT-6.2 Sol medium |
+| Alicerce | Deep | Gemini 4 Carbon medium | Claude Opus 5.5 medium | GPT-6.2 Astra medium |
+| Forja | Standard (builder) | Gemini 4 Hydrogen high | Claude Sonnet 5.5 medium | GPT-6.2 Sol medium |
+| Guindaste | Standard; Deep for deploy, CI and secrets | Gemini 4 Hydrogen high | Gemini 4 Carbon medium | Claude Opus 5.5 medium |
+| Sonda | Deep | Gemini 4 Carbon medium | Gemini 4 Hydrogen high | - |
+| Ensaio | Standard | Gemini 4 Hydrogen medium | Claude Sonnet 5.5 medium | GPT-6.2 Sol medium |
+| Retina | Standard, visual | Gemini 4 Hydrogen medium | Claude Sonnet 5.5 medium | - |
+| Crivo | Standard reviewer | Claude Sonnet 5.5 medium | Claude Opus 5.5 medium | Gemini 4 Carbon medium |
+| Sentinela | Deep, security | Claude Opus 5.5 medium | Gemini 4 Carbon medium | GPT-6.2 Astra medium |
 | Formiga | Fast, limited | Gemini 3.8 Flash medium | Gemini 4 Hydrogen low | - |
 | Aquarela | Images | Codex gpt-6.2-sol low + imagegen | `Gemini` portal | - |
 
+- Efforts are the everyday level. Raise one for a single hard task and go back after it: Opus 5.5 for Bússola when a new
+  design direction is set, Carbon medium for Guindaste before a deploy, CI or secrets change, high effort for Alicerce
+  on a contract costly to get wrong.
 - The tier is the agent's floor: a High-risk task still gets the reviews and the deep-tier validation the
   `risk-process` and `model-tiers` rules require.
 - Builders run on the largest quota (Ultra) and the reviewers on Claude, so most changes are reviewed by another
@@ -59,6 +62,12 @@ first choice the environment survey finds available; move right when it is not, 
   adopting it (maestri-budget, untested modes).
 - Review the map only when the survey shows a new or removed model, a plan change, or this date is three months old.
 
+Lean launch: the Claude specialists run with `--strict-mcp-config` and a settings file of their own in
+`~/.vibecoding-devtools/team/<role>.json`: no MCP servers, no bundled skills, no ECC common rules, no subagents
+(except Bússola, for Impeccable's isolated critique), and only the plugins of their role (Impeccable for Bússola and
+Vitral). Aquarela runs Codex with plugins and apps off. What a
+project adds, per agent: none yet.
+
 Launch modes: Claude `--permission-mode auto`; Codex `--approve-for-me` (workspace-write sandbox, no shell network by
 default); Antigravity `--mode auto`, except Formiga: limited agent (`--mode accept-edits` plus a session `--settings`
 allowlist with `toolPermission: request-review`). Allowed: read, search, `mkdir`, `mv`, read-only git, `git mv`,
@@ -66,8 +75,9 @@ allowlist with `toolPermission: request-review`). Allowed: read, search, `mkdir`
 only when in scope, never options 2 or 3. Every agent starts in the role folder and gets the project root with
 `--add-dir ../../..`. Exact commands are stored on each terminal and in the partitura.
 
-Codex restarts may stop on `Hooks need review` (the ECC `SessionStart` hook loses its trust at every start): the
-human trusts it, so press `t` in the review panel, or Esc to skip it; the kit's own hooks keep running either way.
+A Codex agent started with plugins on may stop on `Hooks need review` at restart (the ECC `SessionStart` hook loses its
+trust at every start): the human trusts it, so press `t` in the review panel, or Esc to skip it; the kit's own hooks
+keep running either way.
 
 Tier colors (Maestri roles have no color field): Coordination gold · Specification purple · Implementation blue/teal ·
 Validation red/orange · Support green/pink/gray.
@@ -92,6 +102,7 @@ changes within the map need no approval: Regente applies them between tasks and 
 |---|---|
 | A pool above pace (over 1.0) for two checkpoints | Move one agent at a time, the busiest first, to its next column in the model map, only when that column is in a pool below pace; otherwise keep the agent and defer or report the work |
 | The same task fails twice | Replan with a Deep agent (Alicerce, or Regente); do not change the builder's model mid-task |
+| A deploy, CI or secrets change for Guindaste | Relaunch it on Gemini 4 Carbon medium (Deep) before the task, back to the map after it |
 | Codex quota exhausted | Images through the `Gemini` portal (Aquarela) until it resets |
 | Images | ChatGPT Images (Aquarela, imagegen) first; Nano Banana through the `Gemini` portal for alternatives and edits; capture is rendered pixels, no transparency |
 | Agent unavailable | Reassign only to a competent role; tell the human |

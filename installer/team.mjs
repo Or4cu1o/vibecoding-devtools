@@ -5,7 +5,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { missingPrerequisites, modelChoices, modelOf, realTools, resolveAgents } from './team-checks.mjs';
+import { everywherePlugins, missingPrerequisites, modelChoices, modelOf, realTools, resolveAgents } from './team-checks.mjs';
 import { readState } from './state.mjs';
 
 // The CLIs the user chose in the kit install (an empty set for --clis none), or null when no choice was saved; then
@@ -20,12 +20,12 @@ export const TEAM_HELP = `Usage: vibecoding-devtools team [--roles-only] [--upda
 Run inside a Maestri terminal in Maestro mode, on the machine where the agent CLIs run.
 --roles-only    Create the team's missing global roles only
 --update-roles  Also rewrite what differs from the kit: installed roles (restarts the agents that use them), the Maestro
-                preset command and the Task Runner settings file
+                preset command and the agents' settings files
 --dry-run       Print the full maestri commands without running them
 --model A=ID    Launch agent A with model ID instead of its list in team.json (repeatable)
 --skip-missing  Recruit the other agents when one has no model its CLI lists, or its CLI is missing; the partitura is
                 then not saved, since the team is incomplete
-Without --roles-only it also writes the Task Runner settings file to ~/.vibecoding-devtools/team/, creates the Maestro
+Without --roles-only it also writes the agents' settings files to ~/.vibecoding-devtools/team/, creates the Maestro
 preset, recruits the agents, notes and portal you do not reach yet, wires them, and saves the global partitura unless
 one with its name exists.
 Each agent runs the first model of its team.json list that its CLI lists (agy models, codex debug models). Before any
@@ -86,6 +86,18 @@ const noteText = (text) => text.trimEnd().replaceAll('\\', '\\\\');
 // Session settings live in a stable file under the home folder, not in the kit's (npx cache) folder.
 export const settingsPath = (home, file) => path.join(home, '.vibecoding-devtools', 'team', path.basename(file));
 
+// Where an agent's settings go: an agent with a `plugins` list gets a file of its own, named after its role file.
+const agentSettingsPath = (home, agent) => settingsPath(home,
+  agent.plugins ? `${path.basename(agent.roleFile, '.md')}.json` : agent.settingsFile);
+
+// The agent's session settings. A `plugins` list keeps only those plugins among the ones that load in every project:
+// the others cost context in each session and their hooks cost turns.
+function agentSettings(agent, read, everywhere) {
+  const settings = JSON.parse(read(agent.settingsFile));
+  if (!agent.plugins) return settings;
+  return { ...settings, enabledPlugins: Object.fromEntries(everywhere.map((id) => [id, agent.plugins.includes(id)])) };
+}
+
 // One shell argument that POSIX shells and PowerShell read the same way.
 function shellArgument(value) {
   if (/["`$]/.test(value)) throw new Error(`The path ${value} has a character the agent command cannot quote.`);
@@ -100,14 +112,27 @@ function agentCommand(agent, home, model = modelChoices(agent)[0]) {
     command = command.replace(/((?:^|\s)(?:--model|-m)[ =])\S+/, (_, flag) => `${flag}${model}`);
   }
   if (!agent.settingsFile) return command;
-  return command.replace('{settings}', () => shellArgument(settingsPath(home, agent.settingsFile)));
+  return command.replace('{settings}', () => shellArgument(agentSettingsPath(home, agent)));
 }
 
-// Files the team needs on the machine that runs the agents: [{ path, content }].
-export const teamFiles = (manifest, read, home) => manifest.agents.filter((a) => a.settingsFile).map((a) => ({
-  path: settingsPath(home, a.settingsFile),
-  content: `${JSON.stringify(JSON.parse(read(a.settingsFile)), null, 2)}\n`,
-}));
+// Files the team needs on the machine that runs the agents: [{ path, content }]. `everywhere` lists the Claude Code
+// plugins that load in every project; `skip` names the agents left out.
+export const teamFiles = (manifest, read, home, { everywhere = [], skip = new Set() } = {}) => manifest.agents
+  .filter((a) => a.settingsFile && !skip.has(a.name)).map((a) => ({
+    path: agentSettingsPath(home, a),
+    content: `${JSON.stringify(agentSettings(a, read, everywhere), null, 2)}\n`,
+  }));
+
+// Whether an installed settings file differs from the kit's beyond its plugin list, which follows the plugins installed
+// on this machine: a plugin added since the last run is no reason to stop.
+function settingsDiffer(found, content) {
+  const withoutPlugins = (text) => JSON.stringify({ ...JSON.parse(text), enabledPlugins: undefined });
+  try {
+    return withoutPlugins(found) !== withoutPlugins(content);
+  } catch {
+    return true;
+  }
+}
 
 const presetDiffers = (found, preset) => found.command !== preset.command || found.maestro !== Boolean(preset.maestro);
 
@@ -133,8 +158,8 @@ export function teamConflicts(manifest, read, existing, options = {}) {
         + 'rerun with --update-roles to replace it');
     }
   }
-  for (const { path: file, content } of teamFiles(manifest, read, home)) {
-    if (existing.files.has(file) && existing.files.get(file) !== content && !updateRoles) {
+  for (const { path: file, content } of teamFiles(manifest, read, home, options)) {
+    if (existing.files.has(file) && settingsDiffer(existing.files.get(file), content) && !updateRoles) {
       conflicts.push(`settings file ${file} exists with other content; rerun with --update-roles to replace it`);
     }
   }
@@ -209,7 +234,7 @@ export function teamCommands(manifest, read, existing, options = {}) {
 export function teamFileWrites(manifest, read, existing, options = {}) {
   const { rolesOnly = false, updateRoles = false, home = os.homedir() } = options;
   if (rolesOnly) return [];
-  return teamFiles(manifest, read, home).filter(({ path: file, content }) => !existing.files.has(file)
+  return teamFiles(manifest, read, home, options).filter(({ path: file, content }) => !existing.files.has(file)
     || (updateRoles && existing.files.get(file) !== content));
 }
 
@@ -248,7 +273,8 @@ function planInstall({ manifest, read, run, bin, home, tools, options, out }) {
   if (!/maestro: true/.test(list.split('\n\n')[0])) throw new Error('Run this from a Maestri terminal in Maestro mode.');
   const roleNames = new Set(listedNames(run(bin, ['role', 'list'])));
   const presetNames = new Set(listedNames(run(bin, ['preset', 'list'])));
-  const files = teamFiles(manifest, read, home).map((f) => [f.path, readIfExists(f.path)])
+  if (!options.rolesOnly) options.everywhere = everywherePlugins(tools.claudePlugins());
+  const files = teamFiles(manifest, read, home, options).map((f) => [f.path, readIfExists(f.path)])
     .filter(([, text]) => text !== undefined);
   const existing = {
     roles: new Map(manifest.agents.filter((a) => roleNames.has(a.role))

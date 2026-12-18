@@ -78,18 +78,19 @@ test('the settings path is under the home folder, quoted when it has spaces, nev
 });
 
 test('settings file: written when missing, left alone when identical, a conflict when different unless --update-roles', () => {
-  const [file] = teamFiles(manifest, read, home);
+  const runner = { ...manifest, agents: manifest.agents.filter((a) => a.name === 'Formiga') };
+  const [file] = teamFiles(runner, read, home);
   assert.deepEqual(JSON.parse(file.content), JSON.parse(read('settings/task-runner-limited.json')));
   const state = (text) => ({ ...none(), files: new Map(text === undefined ? [] : [[file.path, text]]) });
-  assert.deepEqual(teamFileWrites(manifest, read, state(), { home }), [file]);
-  assert.deepEqual(teamFileWrites(manifest, read, state(file.content), { home }), []);
-  assert.deepEqual(teamConflicts(manifest, read, state(file.content), { home }), []);
-  assert.deepEqual(teamConflicts(manifest, read, state('{}'), { home }), [
+  assert.deepEqual(teamFileWrites(runner, read, state(), { home }), [file]);
+  assert.deepEqual(teamFileWrites(runner, read, state(file.content), { home }), []);
+  assert.deepEqual(teamConflicts(runner, read, state(file.content), { home }), []);
+  assert.deepEqual(teamConflicts(runner, read, state('{}'), { home }), [
     `settings file ${file.path} exists with other content; rerun with --update-roles to replace it`]);
-  assert.deepEqual(teamFileWrites(manifest, read, state('{}'), { home }), []);
-  assert.deepEqual(teamConflicts(manifest, read, state('{}'), { home, updateRoles: true }), []);
-  assert.deepEqual(teamFileWrites(manifest, read, state('{}'), { home, updateRoles: true }), [file]);
-  assert.deepEqual(teamFileWrites(manifest, read, state(), { home, rolesOnly: true }), []);
+  assert.deepEqual(teamFileWrites(runner, read, state('{}'), { home }), []);
+  assert.deepEqual(teamConflicts(runner, read, state('{}'), { home, updateRoles: true }), []);
+  assert.deepEqual(teamFileWrites(runner, read, state('{}'), { home, updateRoles: true }), [file]);
+  assert.deepEqual(teamFileWrites(runner, read, state(), { home, rolesOnly: true }), []);
 });
 
 test('a preset with another command conflicts, and --update-roles replaces it with preset set', () => {

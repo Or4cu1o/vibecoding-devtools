@@ -5,6 +5,22 @@ Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https
 
 ## [Unreleased]
 
+### Added
+
+- Team: the Claude Code specialists start lean, each with a settings file in `~/.vibecoding-devtools/team/`: no MCP
+  servers, bundled skills or ECC common rules, GateGuard off, subagents only for the designer, and only the plugins
+  their role needs. A new
+  session went from about 58k to 15k tokens. Codex runs with plugins and apps off.
+- `maestri-agent-cli` references: **Lean launch** per CLI, with measured effects. `maestri-budget`: effort follows the
+  task, and the Maestro gives each agent only the plugins and MCP servers its project needs.
+- `base` rule: keep command outputs small. `maestri-usage` rule: wait for reports instead of reading terminals.
+
+### Changed
+
+- Team model map: everyday effort is medium for the Claude specialists (Bússola moves to Sonnet 5.5), Gemini 4 Carbon
+  medium for design and research, Hydrogen high for builders and medium for tests and visual checks. High effort stays
+  with the Maestro. Run `team --update-roles`, then relaunch the agents, to apply it.
+
 ### Fixed
 
 - The installer's main help lists `team --model` and `--skip-missing`.

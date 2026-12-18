@@ -5,6 +5,8 @@ Applies only when you are the Maestro in Maestri coordinating other agents. Deta
 - At recruitment, follow the autonomous launch and limited-agent guidance in the `maestri-agent-cli` skill.
 - Read agent quotas and context only at checkpoints (session start, start or end of a large task, limit warning),
   loading the `maestri-budget` skill. Otherwise, decide from your `ledger.md`.
+- Wait for each agent's report instead of following its terminal: `maestri check` brings a whole screen into your
+  context. Use it only to identify, operate or unblock an agent.
 - Results from agents on lightweight models (such as Gemini Flash) are verified before being accepted or reported.
 - Know your environment before assigning models: at session start, and when a CLI version, plan or model list
   changes, survey the CLIs, plans, models and quotas (`maestri-budget`). Between surveys, decide from the ledger and

@@ -261,6 +261,14 @@ Uninstall removes only the kit's registrations and unchanged installed files, pr
 - Precedence: kit rules state which ECC rules they replace (for example, `testing` replaces the 80% target and mandatory
   TDD). Project rules override both.
 
+## Context cost of plugins
+
+A plugin installed for the user loads its skills, agents, hooks and MCP instructions in every Claude Code session, in
+every project: four unrelated plugins plus ECC and the claude.ai connectors took a new session from about 30k to 58k
+tokens (`claude -p "/context"`, 2026-12-18). Keep for the user only what every project needs, and install the rest where
+it is used: `claude plugin install <id> --scope project`, then `claude plugin uninstall <id> --scope user`. The team's
+agents do this on their own, with a settings file per agent (`team/README.md`).
+
 ## Impeccable
 
 - Pinned version: 4.8.0 (npm `impeccable@4.8.0`; tags `cli-v4.8.0` and `skill-v4.8.0` at
@@ -283,9 +291,9 @@ copying files: roles, presets, partituras and notes live in the Maestri app, whi
 of `install`, `update` or the saved state. Before any `maestri` command, also with `--dry-run`, it checks read-only that
 the CLIs, the Codex and Antigravity models in `team.json` and ECC in Claude Code exist, and stops with exit 1 listing
 what is missing. It then checks for conflicts before any change (a role with other text, a preset with another command,
-a Task Runner settings file with other content, an agent with another role) and leaves identical roles alone.
+an agent settings file with other content, an agent with another role) and leaves identical roles alone.
 `--roles-only` creates the missing global roles and `--update-roles` rewrites what differs; the full run also writes the
-Task Runner settings file to `~/.vibecoding-devtools/team/`, creates the Maestro preset, recruits what the caller does
+agents' settings files to `~/.vibecoding-devtools/team/`, creates the Maestro preset, recruits what the caller does
 not reach yet, wires the ropes, creates the notes and the portal, and saves the partitura when none has its name.
 `--dry-run` prints the commands. A run that fails midway is resumed by running the same command again. Code:
 `installer/team.mjs`; manifest: `team/team.json`.

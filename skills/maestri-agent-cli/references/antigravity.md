@@ -96,6 +96,12 @@ it). A complete allowlist for a helper agent is in `team/settings/task-runner-li
   files.
 - Add `--add-dir ../../..` so the workspace root is part of the agent's workspace.
 
+## Lean launch
+
+Nothing to trim by default: a first turn costs about 14k input tokens with the kit's rules and skills installed
+(1.5.31, 2026-12-18; `agy -p "Reply only: ok" --output-format json` prints `usage`). If plugins are installed
+(`agy plugin list`), they add to that.
+
 ## Permission prompts
 
 File edit or creation:

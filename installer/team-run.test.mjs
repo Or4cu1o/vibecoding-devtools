@@ -73,11 +73,12 @@ const commandOf = (lines, name) => {
   const line = lines.find((l) => l.startsWith(`maestri recruit ${name} `));
   return line && JSON.parse(line.slice(line.indexOf('--command ') + '--command '.length));
 };
+const plugins = (...list) => JSON.stringify(list.map(([id, scope, enabled = true]) => ({ id, scope, enabled })));
 const okTools = (over = {}) => ({
   onPath: () => true,
   codexModels: () => JSON.stringify({ models: modelsOf('codex').map((slug) => ({ slug })) }),
   agyModels: () => modelsOf('agy').map((id) => `${id}\tName`).join('\n'),
-  claudePlugins: () => '  ❯ ecc@ecc\n',
+  claudePlugins: () => plugins(['ecc@ecc', 'user'], ['impeccable@impeccable', 'user']),
   ...over,
 });
 
@@ -128,7 +129,7 @@ test('a run that fails midway is finished by running the same command again, wit
 });
 
 test('missing prerequisites stop the run before any maestri command, exit 1, all listed', async (t) => {
-  const tools = okTools({ onPath: (bin) => bin !== 'agy', claudePlugins: () => '  ❯ impeccable@impeccable\n',
+  const tools = okTools({ onPath: (bin) => bin !== 'agy', claudePlugins: () => plugins(['impeccable@impeccable', 'user']),
     codexModels: () => JSON.stringify({ models: [] }) });
   for (const argv of [[], ['--dry-run']]) {
     const { maestri, log, team, home } = session(t, { tools });
@@ -184,6 +185,40 @@ test('settings file: written once, kept if identical, a conflict if edited, repl
   assert.equal(JSON.parse(fs.readFileSync(settings, 'utf8')).toolPermission, 'request-review');
 });
 
+test('Claude agents get a settings file that keeps only their plugins among those loading in every project', async (t) => {
+  const tools = okTools({ claudePlugins: () => plugins(['ecc@ecc', 'user'], ['impeccable@impeccable', 'user'],
+    ['other@synced', 'synced'], ['mine@x', 'project'], ['off@x', 'user', false], ['cc@builtin', 'user']) });
+  const { log, team, settings } = session(t, { tools });
+  assert.equal(await team('--dry-run'), 0);
+  const file = path.join(path.dirname(settings), 'frontend-engineer.json');
+  assert.ok(commandOf(log.out, 'Vitral').includes(file));
+  assert.equal(await team(), 0);
+  assert.deepEqual(JSON.parse(fs.readFileSync(file, 'utf8')).enabledPlugins,
+    { 'ecc@ecc': false, 'impeccable@impeccable': true, 'other@synced': false });
+  const reviewer = path.join(path.dirname(settings), 'code-reviewer.json');
+  assert.equal(JSON.parse(fs.readFileSync(reviewer, 'utf8')).enabledPlugins['impeccable@impeccable'], false);
+});
+
+test('a plugin installed after the first run is not a conflict; --update-roles writes it to the settings file', async (t) => {
+  const tools = okTools();
+  const { team, settings } = session(t, { tools });
+  assert.equal(await team(), 0);
+  tools.claudePlugins = () => plugins(['ecc@ecc', 'user'], ['new@x', 'user']);
+  assert.equal(await team(), 0);
+  assert.equal(await team('--update-roles'), 0);
+  const file = path.join(path.dirname(settings), 'code-reviewer.json');
+  assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).enabledPlugins['new@x'], false);
+});
+
+test('an agent left out with --skip-missing gets no settings file', async (t) => {
+  const tools = okTools({ agyModels: () => modelsOf('agy').filter((id) => !/flash|low/.test(id))
+    .map((id) => `${id}\tName`).join('\n') });
+  const { team, settings, maestri } = session(t, { tools });
+  assert.equal(await team('--skip-missing'), 0);
+  assert.equal(maestri.agents.has('Formiga'), false);
+  assert.equal(fs.existsSync(settings), false);
+});
+
 test('--roles-only writes no settings file and needs no agent CLI', async (t) => {
   const { maestri, team, home } = session(t, { tools: okTools({ onPath: (bin) => bin === 'maestri' }) });
   assert.equal(await team('--roles-only'), 0);
@@ -196,8 +231,8 @@ test('an account without an agent\'s first model runs the next one in its list a
     .map((id) => `${id}\tName`).join('\n') });
   const { log, team } = session(t, { tools });
   assert.equal(await team('--dry-run'), 0);
-  assert.match(commandOf(log.out, 'Forja'), /^agy --model gemini-4-hydrogen-xhigh /);
-  assert.ok(log.out.includes('Forja runs gemini-4-hydrogen-xhigh (first choice gemini-4-carbon-high).'));
+  assert.match(commandOf(log.out, 'Alicerce'), /^agy --model gemini-4-hydrogen-xhigh /);
+  assert.ok(log.out.includes('Alicerce runs gemini-4-hydrogen-xhigh (first choice gemini-4-carbon-medium).'));
 });
 
 test('an agent with no model to run stops the run with the way out; --skip-missing recruits the others', async (t) => {
@@ -206,7 +241,7 @@ test('an agent with no model to run stops the run with the way out; --skip-missi
   const stopped = session(t, { tools });
   assert.equal(await stopped.team(), 1);
   assert.deepEqual(stopped.maestri.mutations(), []);
-  assert.match(stopped.log.err.join('\n'), /Agents with no model to run:\n- Retina: "gemini-4-hydrogen-high", "gemini-4-hydrogen-medium" not in agy models\n.*--skip-missing/s);
+  assert.match(stopped.log.err.join('\n'), /Agents with no model to run:\n- Retina: "gemini-4-hydrogen-medium", "gemini-4-hydrogen-high" not in agy models\n.*--skip-missing/s);
 
   const { maestri, log, team } = session(t, { tools });
   assert.equal(await team('--skip-missing'), 0);
@@ -219,8 +254,8 @@ test('an agent with no model to run stops the run with the way out; --skip-missi
 
 test('--model sets one agent\'s model, and a malformed --model is a usage error', async (t) => {
   const { log, team } = session(t);
-  assert.equal(await team('--dry-run', '--model', 'Retina=gemini-4-hydrogen-medium'), 0);
-  assert.match(commandOf(log.out, 'Retina'), /^agy --model gemini-4-hydrogen-medium /);
+  assert.equal(await team('--dry-run', '--model', 'Retina=gemini-4-hydrogen-high'), 0);
+  assert.match(commandOf(log.out, 'Retina'), /^agy --model gemini-4-hydrogen-high /);
   const bad = session(t);
   assert.equal(await bad.team('--model', 'Retina'), 2);
   assert.match(bad.log.err[0], /--model needs <Agent>=<model id>/);
@@ -232,10 +267,12 @@ test('an agent already on the canvas keeps its command: no model needed, no fall
   const maestri = fakeMaestri();
   maestri.agents.set('Retina', 'Visual QA Inspector');
   maestri.agents.set('Forja', 'Backend Engineer');
+  maestri.agents.set('Guindaste', 'DevOps Engineer');
+  maestri.agents.set('Sonda', 'Research Analyst');
   const { log, team } = session(t, { maestri, tools });
   assert.equal(await team('--dry-run'), 0);
   assert.equal(log.out.some((l) => l.startsWith('Forja runs') || l.startsWith('Left out')), false);
-  assert.ok(log.out.includes('Alicerce runs gemini-4-hydrogen-xhigh (first choice gemini-4-carbon-high).'));
+  assert.ok(log.out.includes('Alicerce runs gemini-4-hydrogen-xhigh (first choice gemini-4-carbon-medium).'));
 });
 
 test('agents on a CLI the kit install did not choose are left out, as for a missing CLI', async (t) => {
