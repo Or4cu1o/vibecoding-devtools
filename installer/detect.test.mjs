@@ -631,3 +631,28 @@ test("Codex per-marketplace lists: an absent marketplace is empty, and a timeout
   assert.equal(slow.plugins.codex.state, "unknown");
   assert.match(slow.plugins.codex.error, /plugin list --marketplace ecc took longer than 30 s \(ETIMEDOUT\)/);
 });
+
+test("Claude lists a plugin once per scope: a project entry does not hide the user one", (t) => {
+  const home = installedHome(t);
+  fs.mkdirSync(path.join(home, ".claude"));
+  const clis = [{ id: "claude", filePath: path.join(home, "claude"), state: "ok" }];
+  const entry = (scope) => `  ❯ impeccable@impeccable\n    Version: 4.8.0\n    Scope: ${scope}\n    Status: ✔ enabled\n`;
+  const found = detectInstalled({ home, clis, executePlugins: () => ({ status: 0,
+    stdout: `Installed plugins:\n\n${["user", "project", "project"].map(entry).join("\n")}` }) });
+  assert.deepEqual(found.plugins.claude.items.map((i) => i.scope), ["user", "project"]);
+  const choices = { scope: "global", ecc: { clis: [] }, impeccable: { clis: ["claude"] } };
+  const actions = thirdPartyApi.thirdPartyActions(choices, { clis, installed: found }, { home });
+  assert.deepEqual(actions.map((a) => [a.type, a.situation]), [["summary", "same"]]);
+});
+
+test("A project plan reads the project's plugin entry before the user one, in any listing order", (t) => {
+  const home = installedHome(t);
+  const entries = [["user", "4.8.0"], ["project", "4.7.0"]]
+    .map(([scope, version]) => ({ name: "impeccable@impeccable", scope, version, installed: true }));
+  const choices = { scope: "project", ecc: { clis: [] }, impeccable: { clis: ["claude"] } };
+  for (const items of [entries, [...entries].reverse()]) {
+    const [action] = thirdPartyApi.thirdPartyActions(choices,
+      { plugins: { claude: items } }, { home, project: path.join(home, "project") });
+    assert.equal(action.version, "4.7.0");
+  }
+});

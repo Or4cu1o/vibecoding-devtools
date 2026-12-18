@@ -44,13 +44,16 @@ function findPlugin(detection, cli, owner, scope) {
   const items = Array.isArray(uniqueList) ? uniqueList
     : uniqueList?.state === "known" && Array.isArray(uniqueList.items) ? uniqueList.items : null;
   if (!items || items.some((item) => typeof item?.installed !== "boolean")) return { known: false, error: uniqueList?.error };
-  const plugin = items.find((item) => {
-    // User/global plugins are also loaded in projects. Claude calls global scope "user".
-    const pluginScope = item.scope === "user" ? "global" : item.scope;
-    if (!item.installed || (pluginScope && pluginScope !== scope && pluginScope !== "global")) return false;
+  // Claude calls global scope "user".
+  const scopeOf = (item) => item.scope === "user" ? "global" : item.scope;
+  const matches = items.filter((item) => {
     const name = item.id ?? item.name ?? "";
-    return owner === "ecc" ? /\b(?:ecc|everything-claude-code)\b/i.test(name) : /\bimpeccable\b/i.test(name);
+    return item.installed
+      && (owner === "ecc" ? /\b(?:ecc|everything-claude-code)\b/i.test(name) : /\bimpeccable\b/i.test(name));
   });
+  // User/global plugins are also loaded in projects, where the project's own entry comes first.
+  const plugin = matches.find((item) => scopeOf(item) === scope)
+    ?? matches.find((item) => !item.scope || scopeOf(item) === "global");
   return { known: true, plugin };
 }
 

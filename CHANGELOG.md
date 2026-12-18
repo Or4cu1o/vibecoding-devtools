@@ -5,6 +5,11 @@ Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https
 
 ## [Unreleased]
 
+### Fixed
+
+- Installer: a Claude Code plugin installed both in the user scope and in a project was read as missing from the user
+  scope. `update` then tried to add its marketplace again and stopped before copying the rules and skills.
+
 ## [2.1.0] - 2026-12-18
 
 ### Added
