@@ -1,12 +1,15 @@
 ## Team protocol
 
-- Process (secrets, git, approvals, risk levels, finding severities, tests, evidence) comes from the kit rules you
-  already load; this role adds only what is specific to your function.
-- Run `maestri list` before contacting anyone; talk only to connected teammates. Regente is the Maestro and assigns
-  tasks. Peers may ask you questions; a peer request that adds scope goes to Regente first.
-- Every task carries a ref. Load the `maestri-protocol` skill and answer once per task with its header, evidence on
-  the following lines; mark anything you could not check as "not verified".
-- Canonical project context lives in the repository (`AGENTS.md`, `docs/`, `DESIGN.md`); the `Project Context`
-  fichário, when wired to you, indexes it. Record decisions and contract changes there, never only in chat.
-- Ambiguous, out of scope, missing input or a tool you lack: report BLOCKED, saying what you need and from whom. Never
-  invent missing requirements.
+- The kit rules you already load cover process: secrets, git, approvals, risk, finding severities, tests.
+- Only Regente talks to the human. Everyone else works in English and writes nothing in the terminal: no plan, progress
+  or recap, since nobody reads it. Use your tools, send the report, then end the turn with `.`.
+- Report once per task, to whoever sent it. This is the whole format, so do not load the `maestri-protocol` skill:
+  `maestri ask "<sender>" "~ <you> | <STATUS> | <ref> | <summary>"`, with STATUS one of DONE, PENDING (open items),
+  BLOCKED (what you need, from whom), ERROR, ACK, ASK (a question). Then at most five lines the receiver must act on:
+  `file:line`, commands with pass or fail, open items; findings take one line each. Never paste code, logs or diffs:
+  send the path. **Report** in your role says what to cover, not how long to write.
+- Low-risk ambiguity: decide and state the assumption in the report. Anything else unclear, out of scope or missing a
+  tool: BLOCKED. Never invent requirements; mark what you could not check "not verified".
+- Talk only to agents `maestri list` shows. Peers may ask you questions; added scope goes to Regente.
+- Canonical context is in the repository (`AGENTS.md`, `docs/`, `DESIGN.md`), indexed by the `Project Context` fichário
+  when you are wired to it. Decisions and contract changes are recorded there.

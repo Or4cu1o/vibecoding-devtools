@@ -11,7 +11,8 @@ Antigravity, reading JSON from stdin and responding in the CLI's format. Neither
 - **[Maestri protocol](maestri-protocol.mjs):** checks literal `maestri ask` messages, including every `--batch` value;
   skips `--raw`. Reports starting with `~` need the first-line header
   `~ <Name> | <STATUS> | <ref> | <summary>`, with status DONE, PENDING, BLOCKED, ERROR, ACK or ASK. Other messages must
-  end with the full delegation footer from the `maestri-protocol` skill. Invalid messages block with a short reason.
+  end with the delegation footer from the `maestri-protocol` skill; the longer footer of kit 2.0 and earlier also
+  passes. Invalid messages block with a short reason.
   Installed only with the Maestri pack.
 
 ## Installation and registration

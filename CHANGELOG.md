@@ -17,6 +17,13 @@ Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https
 
 ### Changed
 
+- Agent messages: English only, at most five lines after the header, paths instead of pasted content, and nothing
+  written in the terminal, since the human reads only the Maestro. The delegation footer is two lines that carry the
+  whole format, so agents no longer load the `maestri-protocol` skill; the hook still accepts the older footer. Update
+  the kit in every CLI before using the new one: hooks of earlier versions reject it.
+- Team roles rewritten about a third shorter, each saying what its report covers. The Maestro maps an area once for
+  several agents, and talks to the human in the human's language.
+- Claude Code specialists answer in English and load neither the Maestro's rules nor its skills.
 - Team model map: everyday effort is medium for the Claude specialists (Bússola moves to Sonnet 5.5), Gemini 4 Carbon
   medium for design and research, Hydrogen high for builders and medium for tests and visual checks. High effort stays
   with the Maestro. Run `team --update-roles`, then relaunch the agents, to apply it.

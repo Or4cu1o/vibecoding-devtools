@@ -1,9 +1,31 @@
 {
-    "claudeMdExcludes": ["**/rules/ecc/common/**"],
+    "language": "English",
+    "claudeMdExcludes": [
+        "**/rules/ecc/common/**",
+        "**/rules/vibecoding/maestri-usage.md",
+        "**/rules/vibecoding/model-tiers.md"
+    ],
     "disableBundledSkills": true,
+    "skillOverrides": {
+        "maestri-agent-cli": "off",
+        "maestri-budget": "off",
+        "maestri-chat": "off",
+        "maestri-computer": "off",
+        "maestri-manager": "off",
+        "maestri-portal-devices": "off",
+        "maestri-routines": "off",
+        "maestri-workspace": "off",
+        "risk-triage": "off"
+    },
     "autoMemoryEnabled": false,
     "permissions": {
-        "deny": ["AskUserQuestion", "ListAgents", "ReportFindings", "ScheduleWakeup", "Workflow"]
+        "deny": [
+            "AskUserQuestion",
+            "ListAgents",
+            "ReportFindings",
+            "ScheduleWakeup",
+            "Workflow"
+        ]
     },
     "env": {
         "ECC_GATEGUARD": "off",
