@@ -294,6 +294,24 @@ export function parsePlugins(cli, output) {
 // The Codex marketplaces of the plugins the kit manages (ECC, Impeccable).
 export const CODEX_MARKETPLACES = ["ecc", "impeccable"];
 
+const samePath = (a, b) => {
+  const real = (value) => {
+    let resolved = path.resolve(value);
+    try { resolved = fs.realpathSync.native(resolved); }
+    catch (error) { if (error.code !== "ENOENT" && error.code !== "ENOTDIR") throw error; }
+    return process.platform === "win32" ? resolved.toLowerCase() : resolved;
+  };
+  return real(a) === real(b);
+};
+
+// Claude lists the plugins of every project on the machine: keep the ones that load here. Its items also carry MCP
+// server settings, which may hold secrets, so only the fields the kit reads go on to the plan and the JSON report.
+function claudePlugins(items, project) {
+  return items.filter((item) => !item.projectPath || (project && samePath(item.projectPath, project)))
+    .map(({ id, name, version, scope, projectPath, status, installed }) =>
+      ({ id, name, version, scope, projectPath, status, installed }));
+}
+
 // executePlugins matches spawnSync; tests never invoke actual CLIs.
 export function detectInstalled({ home, project = null, clis = [], executePlugins = spawnSync } = {}) {
   if (!home) throw new Error("detectInstalled requires home");
@@ -344,7 +362,7 @@ export function detectInstalled({ home, project = null, clis = [], executePlugin
       // The whole Codex list also downloads the remote catalog (over 4 MB, often more than a minute); the kit only
       // looks for its own plugins, so Codex lists just their marketplaces, each in well under a second.
       const lists = id === "codex" ? CODEX_MARKETPLACES.map((name) => ["plugin", "list", "--marketplace", name])
-        : [["plugin", "list", ...(id === "agy" ? ["--json"] : [])]];
+        : [["plugin", "list", "--json"]];
       const env = { ...process.env };
       for (const [name, value] of Object.entries({ HOME: home, USERPROFILE: home,
         CODEX_HOME: path.join(home, ".codex"), CLAUDE_CONFIG_DIR: path.join(home, ".claude") })) {
@@ -354,7 +372,7 @@ export function detectInstalled({ home, project = null, clis = [], executePlugin
         }
         env[name] = value;
       }
-      const outputs = lists.map((args) => {
+      const list = (args) => {
         const options = { encoding: "utf8", timeout: 30000, maxBuffer: 64 * 1024 * 1024, windowsHide: true,
           cwd: project ?? home, env };
         let command = cli.filePath;
@@ -370,14 +388,20 @@ export function detectInstalled({ home, project = null, clis = [], executePlugin
           throw new Error(`${args.join(" ")} took longer than ${options.timeout / 1000} s (ETIMEDOUT); run the installer again`);
         }
         if (r.error) throw r.error;
-        if (r.status !== 0) throw new Error(`plugin list failed (${r.status ?? r.signal ?? "no status"})`);
+        if (r.status !== 0) {
+          // A Claude Code without --json still has the text list, which does not say the project of each entry.
+          if (id === "claude" && args.includes("--json")) return list(["plugin", "list"]);
+          throw new Error(`plugin list failed (${r.status ?? r.signal ?? "no status"})`);
+        }
         return String(r.stdout ?? "").trim();
-      });
+      };
+      const outputs = lists.map(list);
       // Marketplace lists do not overlap; dedupe anyway so one plugin never counts twice. The scope is part of the key:
       // Claude lists a plugin once per scope, and a project entry must not hide the user one.
-      const items = [...new Map(outputs.flatMap((output) => parsePlugins(id, output))
+      const parsed = outputs.flatMap((output) => parsePlugins(id, output));
+      const items = [...new Map((id === "claude" ? claudePlugins(parsed, project) : parsed)
         .map((item) => [`${item.id ?? item.name ?? item.original} ${item.scope ?? ""}`, item])).values()];
-      plugins[id] = { state: "known", items, output: outputs.join("\n") };
+      plugins[id] = { state: "known", items, output: id === "claude" ? JSON.stringify(items) : outputs.join("\n") };
     } catch (error) {
       plugins[id] = { state: "unknown", items: null, error: error.message };
     }

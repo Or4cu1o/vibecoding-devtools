@@ -107,9 +107,11 @@ Building the plan writes nothing, enabling dry-run, tests and uninstall. One own
 
 - Kit: version and items from `state.json`, if present.
 - Skills with the same name in each CLI's folders, installed from another source.
-- Each CLI's plugins (`claude plugin list`, `codex plugin list --marketplace ecc` and `--marketplace impeccable`,
+- Each CLI's plugins (`claude plugin list --json`, `codex plugin list --marketplace ecc` and `--marketplace impeccable`,
   `agy plugin list --json`), to find ECC or Impeccable installed as plugins. A plain `codex plugin list` also
   downloads the remote catalog (over 4 MB, often more than a minute), so the kit lists only those two marketplaces.
+  Claude lists the plugins of every project on the machine; only the user's and the current project's count. A Claude
+  Code without `--json` is read from its text list, which does not name the project of each entry.
 - ECC and Impeccable installed through `npx`: each one's installation state and version.
 
 The plan then marks each action as **new**, **same** (skip), **update** (kit or third-party item at another version) or
@@ -236,6 +238,10 @@ checks are enabled by default; `--hooks`, `--no-hooks` and the panel question co
 included only with the Maestri pack. Unknown input or uncertain commands never block; missing or failing gitleaks only
 warns. Scans run before command execution and cannot cover later file changes.
 See [hooks](../hooks/README.md) for details.
+
+**A hook script edited by hand stays as it is.** `update` reports a conflict and keeps the file, so an edited
+`maestri-protocol.mjs` from an older kit goes on rejecting the current message footer. To replace it with the kit's
+version, losing the edit, run `install --project --force` in that repository (`install --force` for the global one).
 
 Record hook files and JSON merges in installation state, with the same hash and conflict safeguards as other actions.
 Update keeps full-suite with the saved hooks choice and adds its registrations to existing installs with hooks enabled.
