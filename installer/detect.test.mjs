@@ -631,3 +631,16 @@ test("Codex per-marketplace lists: an absent marketplace is empty, and a timeout
   assert.equal(slow.plugins.codex.state, "unknown");
   assert.match(slow.plugins.codex.error, /plugin list --marketplace ecc took longer than 30 s \(ETIMEDOUT\)/);
 });
+
+test("Claude lists a plugin once per scope: a project entry does not hide the user one", (t) => {
+  const home = installedHome(t);
+  fs.mkdirSync(path.join(home, ".claude"));
+  const clis = [{ id: "claude", filePath: path.join(home, "claude"), state: "ok" }];
+  const entry = (scope) => `  ❯ impeccable@impeccable\n    Version: 4.8.0\n    Scope: ${scope}\n    Status: ✔ enabled\n`;
+  const found = detectInstalled({ home, clis, executePlugins: () => ({ status: 0,
+    stdout: `Installed plugins:\n\n${["user", "project", "project"].map(entry).join("\n")}` }) });
+  assert.deepEqual(found.plugins.claude.items.map((i) => i.scope), ["user", "project"]);
+  const choices = { scope: "global", ecc: { clis: [] }, impeccable: { clis: ["claude"] } };
+  const actions = thirdPartyApi.thirdPartyActions(choices, { clis, installed: found }, { home });
+  assert.deepEqual(actions.map((a) => [a.type, a.situation]), [["summary", "same"]]);
+});

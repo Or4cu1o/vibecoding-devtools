@@ -373,9 +373,10 @@ export function detectInstalled({ home, project = null, clis = [], executePlugin
         if (r.status !== 0) throw new Error(`plugin list failed (${r.status ?? r.signal ?? "no status"})`);
         return String(r.stdout ?? "").trim();
       });
-      // Marketplace lists do not overlap; dedupe anyway so one plugin never counts twice.
+      // Marketplace lists do not overlap; dedupe anyway so one plugin never counts twice. The scope is part of the key:
+      // Claude lists a plugin once per scope, and a project entry must not hide the user one.
       const items = [...new Map(outputs.flatMap((output) => parsePlugins(id, output))
-        .map((item) => [item.id ?? item.name ?? item.original, item])).values()];
+        .map((item) => [`${item.id ?? item.name ?? item.original} ${item.scope ?? ""}`, item])).values()];
       plugins[id] = { state: "known", items, output: outputs.join("\n") };
     } catch (error) {
       plugins[id] = { state: "unknown", items: null, error: error.message };
