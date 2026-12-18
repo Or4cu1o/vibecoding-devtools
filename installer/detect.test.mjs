@@ -153,7 +153,7 @@ test("Plugin queries use detected binaries, official arguments, fake home and la
       : "ecc@ecc installed, enabled 2.2.3\n" };
   } });
   // Codex lists only the kit's marketplaces (#3): one call each, then Claude and Antigravity once.
-  const expected = [["claude", ["plugin", "list"]],
+  const expected = [["claude", ["plugin", "list", "--json"]],
     ...CODEX_MARKETPLACES.map((name) => ["codex", ["plugin", "list", "--marketplace", name]]),
     ["agy", ["plugin", "list", "--json"]]];
   assert.equal(calls.length, expected.length);
@@ -349,7 +349,7 @@ test("Three real empty lists allow complete ECC and Impeccable installation", as
   const project = path.join(home, "project");
   fs.mkdirSync(project);
   const outputs = {
-    claude: "No plugins installed. Use \x60claude plugin install\x60 to install a plugin.\r\n",
+    claude: "[]\n",
     codex: "WARNING: The following directories are not on PATH: aliases\nNo marketplace plugins found.",
     agy: '{"plugins":[]}',
   };
@@ -462,6 +462,8 @@ test('Install dry-run in a fake home accepts synced Claude plugins without block
       project: { inRepository: false, reason: 'outside a git repository', stacks: [] },
       installed: detectInstalled({ home: received, clis, executePlugins: (cmd, args) => {
         queries++;
+        // The fixture is the text list, which the kit reads when this Claude Code has no --json.
+        if (args.includes('--json')) return { status: 1, stderr: "error: unknown option '--json'" };
         assert.deepEqual(args, ['plugin', 'list']);
         return { status: 0, stdout: syncedClaudePlugins };
       } }),
@@ -470,7 +472,7 @@ test('Install dry-run in a fake home accepts synced Claude plugins without block
     apply: () => assert.fail('Dry-run must not apply'),
   });
   assert.equal(code, 0, stdout.join('\n'));
-  assert.equal(queries, 1);
+  assert.equal(queries, 2);
   const preview = JSON.parse(stdout[0]);
   assert.equal(preview.detection.installed.plugins.claude.state, 'known');
   assert.equal(preview.detection.installed.plugins.claude.items.length, 2);
@@ -655,4 +657,32 @@ test("A project plan reads the project's plugin entry before the user one, in an
       { plugins: { claude: items } }, { home, project: path.join(home, "project") });
     assert.equal(action.version, "4.7.0");
   }
+});
+
+test("Claude plugins of another project do not count here, and their MCP settings stay out of the report", (t) => {
+  const home = installedHome(t);
+  fs.mkdirSync(path.join(home, ".claude"));
+  const [here, other] = ["here", "other"].map((name) => path.join(home, name));
+  for (const directory of [here, other]) fs.mkdirSync(directory);
+  const clis = [{ id: "claude", filePath: path.join(home, "claude"), state: "ok" }];
+  const choices = { scope: "project", ecc: { clis: [] }, impeccable: { clis: ["claude"] } };
+  for (const [projectPath, expected] of [[other, ["new", "new"]], [here, ["same"]]]) {
+    const stdout = JSON.stringify([{ id: "impeccable@impeccable", version: "4.8.0", scope: "project", enabled: true,
+      projectPath, mcpServers: { x: { env: { KEY: "hidden-value" } } } }]);
+    const installed = detectInstalled({ home, project: here, clis, executePlugins: () => ({ status: 0, stdout }) });
+    const actions = thirdPartyApi.thirdPartyActions(choices, { clis, installed }, { home, project: here });
+    assert.deepEqual(actions.map((a) => a.situation), expected);
+    assert.doesNotMatch(JSON.stringify(installed), /hidden-value/);
+  }
+});
+
+test("A Claude Code without --json falls back to the text list", (t) => {
+  const home = installedHome(t);
+  fs.mkdirSync(path.join(home, ".claude"));
+  const clis = [{ id: "claude", filePath: path.join(home, "claude"), state: "ok" }];
+  const found = detectInstalled({ home, clis, executePlugins: (cmd, args) => args.includes("--json")
+    ? { status: 1, stderr: "error: unknown option '--json'" }
+    : { status: 0, stdout: "Installed plugins:\n\n  ❯ ecc@ecc\n    Version: 2.2.3\n    Scope: user\n    Status: ✔ enabled\n" } });
+  assert.deepEqual(found.plugins.claude.items.map((i) => [i.name, i.version, i.scope, i.installed]),
+    [["ecc@ecc", "2.2.3", "user", true]]);
 });

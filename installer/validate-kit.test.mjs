@@ -49,3 +49,17 @@ test('Validator rejects each missing English reference and ignores fenced exampl
   write('README.md', '```text\nrule `missing-rule`\n```\n');
   assert.equal(run().status, 0);
 });
+
+test("Validator requires the kit's current version in pinned commands and a pin where agents run them", (t) => {
+  const { write, run } = fixture(t);
+  write('package.json', '{"version":"2.1.1"}');
+  write('README.md', '`npx vibecoding-devtools@2.1.1 install`, `npx github:x/vibecoding-devtools#v2.1.1`\n');
+  write('team/roles/lead.md', '`npx -y vibecoding-devtools@2.1.1 team`\n');
+  assert.equal(run().status, 0);
+  write('README.md', '`npx vibecoding-devtools@2.1.0 install`\n');
+  write('team/roles/lead.md', '`npx -y vibecoding-devtools team`\n');
+  const { status, stderr } = run();
+  assert.equal(status, 1);
+  assert.match(stderr, /README\.md: pins vibecoding-devtools 2\.1\.0; package\.json has 2\.1\.1/);
+  assert.match(stderr, /team\/roles\/lead\.md: npx vibecoding-devtools without a version/);
+});

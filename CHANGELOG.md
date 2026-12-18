@@ -5,6 +5,19 @@ Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https
 
 ## [Unreleased]
 
+### Changed
+
+- The Maestro's role, the `Team Roster` note and the `maestri-budget` skill run `team --only` with the kit's version, so
+  a newer release on npm does not recruit agents that differ from the installed roles. `validate-kit` checks every pin.
+- `docs/installer.md`: a hook script edited by hand survives `update`, and how to replace it.
+
+### Fixed
+
+- Installer, project scope: ECC or Impeccable installed as a Claude Code plugin in another project of the machine was
+  read as installed in the current one, which was left without it. The kit now reads `claude plugin list --json` and
+  counts only the user's and the current project's plugins. This also ends the "Unrecognized plugin response format"
+  block with plugins that come from a local folder.
+
 ## [2.1.1] - 2026-12-18
 
 ### Fixed
