@@ -85,7 +85,7 @@ export function missingPrerequisites(manifest, tools, { maestri = 'maestri', rol
   }
   for (const name of rolesOnly ? [] : overrides.keys()) {
     if (!manifest.agents.some((a) => a.name === name && a.command)) {
-      problems.push(`--model ${name}=...: no agent named "${name}" has its own launch command`);
+      problems.push(`--model ${name}=...: no agent of this run named "${name}" has its own launch command`);
     }
   }
 

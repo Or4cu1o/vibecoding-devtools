@@ -41,7 +41,7 @@ test('whole-run problems are listed together: maestri or a preset CLI, an unknow
   }), { overrides: new Map([['Z', 'any']]) });
   assert.deepEqual(problems, [
     'maestri is not on PATH',
-    '--model Z=...: no agent named "Z" has its own launch command',
+    '--model Z=...: no agent of this run named "Z" has its own launch command',
     'ECC is not installed in Claude Code (claude plugin list shows no ecc@): the Team Maestro role uses /ecc:plan',
   ]);
 });

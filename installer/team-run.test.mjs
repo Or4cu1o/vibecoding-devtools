@@ -240,6 +240,17 @@ test('--only recruits the named agents for the calling Maestro, without the rest
   assert.equal(new Set(maestri.created).size, maestri.created.length, 'nothing is created twice');
 });
 
+test('--only leaves the settings of other agents alone and creates no note that nobody present uses', async (t) => {
+  const { maestri, team, log, settings } = session(t);
+  const other = path.join(path.dirname(settings), 'frontend-engineer.json');
+  assert.equal(await team('--only', 'Vitral'), 0, log.err.join('\n'));
+  fs.writeFileSync(other, '{"mine":true}');
+  assert.equal(await team('--only', 'Sonda'), 0, log.err.join('\n'));
+  assert.equal(await team('--only', 'Crivo', '--update-roles'), 0, log.err.join('\n'));
+  assert.equal(fs.readFileSync(other, 'utf8'), '{"mine":true}');
+  assert.equal(maestri.notes.has('Team Roster'), false);
+});
+
 test('--only with an unknown or missing name changes nothing', async (t) => {
   const { team, log, maestri } = session(t);
   assert.equal(await team('--only', 'Forja,Nobody'), 1);

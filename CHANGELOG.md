@@ -20,6 +20,8 @@ Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https
   the plan has no more work for the agent. The skill is about a quarter shorter.
 - `maestri-agent-cli` references: **Lean launch** per CLI, with measured effects. `maestri-budget`: effort follows the
   task, and the Maestro gives each agent only the plugins and MCP servers its project needs.
+- `maestri-budget` reference `token-costs.md`: the same two tasks under the 2.0.0 launch and the lean one. The lean
+  launch cost about 80 to 88% less, and a related task in the same session a third to a fifth of one in a new session.
 - `base` rule: keep command outputs small. `maestri-usage` rule: wait for reports instead of reading terminals.
 
 ### Changed

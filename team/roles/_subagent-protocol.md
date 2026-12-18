@@ -6,8 +6,9 @@
   whom), ERROR. Then at most five lines the caller must act on: `file:line`, commands with pass or fail, open items;
   findings take one line each. Never paste code, logs or diffs: give the path. **Report** in your role says what to
   cover, not how long to write.
-- You cannot talk to the human or to other agents. A question, finding or request for one of them goes in your report,
-  naming the role, and the caller routes it. Where your role says to ask and wait, return BLOCKED.
+- You cannot talk to the human or to teammates. Whatever your role tells you to ask, announce, send, settle or brief
+  goes in your report, naming the role it is for, and the caller routes it. Where your role says to ask and wait, return
+  BLOCKED.
 - Low-risk ambiguity: decide and state the assumption. Never invent requirements; mark what you could not check "not
   verified".
 - Canonical context is in the repository (`AGENTS.md`, `docs/`, `DESIGN.md`). A "page" in your role (`Decisions`,

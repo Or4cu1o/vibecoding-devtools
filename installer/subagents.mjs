@@ -10,10 +10,11 @@ export function subagentFiles({ subagents, team, read }) {
   // A subagent does not see the canvas: teammates are named as Claude Code knows them, the rest by their role.
   for (const { name, role } of team.agents) if (!codenames.has(name)) codenames.set(name, `the ${role}`);
   const pattern = new RegExp([...codenames.keys()].join('|'), 'g');
-  const protocol = read(subagents.protocol).trim();
+  const text = (file) => read(file).replace(/\r\n/g, '\n').trim();
+  const protocol = text(subagents.protocol);
   return subagents.agents.map(({ agent, name, description, tools, model, effort, color }) => {
     const { roleFile } = team.agents.find((a) => a.name === agent);
-    const body = read(roleFile).replace(/\r\n/g, '\n').trim().replace(pattern, (codename) => codenames.get(codename));
+    const body = text(roleFile).replace(pattern, (codename) => codenames.get(codename));
     return { name, source: roleFile,
       content: `${frontmatter({ name, description, tools, model, effort, color })}\n${body}\n\n${protocol}\n` };
   });

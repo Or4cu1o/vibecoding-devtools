@@ -123,11 +123,13 @@ An agent costs quota for the context it drags along, and memory on the machine w
    `npx -y vibecoding-devtools team --only <Agent>,<Agent>` recruits with the installed roles, models, lean settings and
    ropes; no partitura is needed. For any other need, `maestri role create` and `maestri recruit` as the
    `maestri-manager` skill shows, with the CLI's lean launch flags.
-2. **Keep the same agent for a chain of related tasks**, one after the other: its context and prompt cache are paid for.
-3. **Clear as soon as a task is closed** (report accepted, findings fixed, nothing pending) unless the next task reuses
-   that context: `maestri ask "Name" --raw "/clear"`, then `maestri ask "Name" --raw "\n"`. It needs no reading first.
-   When the next task continues the work and context is above about 60%, `/compact` instead, saying what must survive
-   where the CLI takes text.
+2. **Keep the same agent for a chain of related tasks**, one right after the other: in the measurements of
+   [token-costs.md](references/token-costs.md) the second task cost a third to a fifth of one in a new session.
+   The prompt cache expires when idle (an hour on Claude Code), so clear an agent before a long wait, not after it.
+3. **Clear as soon as a task is closed** (report accepted, findings fixed, nothing pending) unless the next task
+   reuses that context: `maestri ask "Name" --raw "/clear"`, then `maestri ask "Name" --raw "\n"`, once `maestri
+   check` shows it idle. No need to read its context first. When the next task continues the work and context is above
+   about 60%, `/compact` instead, saying what must survive where the CLI takes text.
 4. **Dismiss when the plan has no more work for it:** `maestri dismiss "Name"`. First make sure its work is committed
    and its decisions are recorded, and connect to yourself any note or portal wired only to it (`maestri connect`),
    since the CLI cannot reach it afterwards. Dismiss only agents you recruited or the user put under your care; the

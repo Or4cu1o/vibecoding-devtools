@@ -70,6 +70,8 @@ delegates on its own from each description, or when you name one (`use team-code
   the role (`team-backend-engineer`), since nobody sees a canvas. They report to your session, never to each other.
 - Models follow the map's Claude column in `subagents.json`: Opus for architecture and security, Haiku for chores,
   Sonnet for the rest, all at medium effort (Haiku has none).
+- `team-task-runner` has no allowlist of its own, unlike Formiga: like every subagent, it runs under the permission mode
+  and rules of your session.
 - Each starts with its own context and leaves only a short report in yours. They still share the session's hooks and
   settings, so the lean launch of the Maestri team does not apply to them.
 
