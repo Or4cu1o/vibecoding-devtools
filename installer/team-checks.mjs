@@ -51,6 +51,11 @@ const catalog = (catalogs, bin, tools) => {
   return catalogs.get(bin);
 };
 
+// Ids of the Claude Code plugins that load in every project: installed for the user or synced from the claude.ai
+// account. Plugins a project enables for itself stay its choice, and the built-in ones belong to the CLI.
+export const everywherePlugins = (json) => [...new Set(JSON.parse(json)
+  .filter((p) => p.enabled && ['user', 'synced'].includes(p.scope) && !p.id.endsWith('@builtin')).map((p) => p.id))].sort();
+
 // What stops the whole run, all together; an empty list means it may start: the maestri binary, the presets' CLIs and
 // models, `--model` overrides for unknown agents, and ECC when Claude Code runs. Agents are checked by resolveAgents.
 // `rolesOnly` creates roles and launches nothing, so it needs only the maestri binary.
@@ -80,9 +85,9 @@ export function missingPrerequisites(manifest, tools, { maestri = 'maestri', rol
 
   const claudeRuns = [...bins, ...agentBins].includes('claude');
   if (claudeRuns && !absent.has('claude') && tools.onPath('claude')) {
-    const { value, problem } = attempt('claude plugin list', () => tools.claudePlugins());
+    const { value, problem } = attempt('claude plugin list --json', () => JSON.parse(tools.claudePlugins()));
     if (problem) problems.push(problem);
-    else if (!/\becc@/.test(value)) {
+    else if (!value.some((p) => p.id.startsWith('ecc@'))) {
       problems.push('ECC is not installed in Claude Code (claude plugin list shows no ecc@): '
         + 'the Team Maestro role uses /ecc:plan');
     }
@@ -142,5 +147,5 @@ export const realTools = ({ env = process.env, platform = process.platform } = {
   codexModels: () => runCli('codex', ['debug', 'models']),
   codexVersion: () => runCli('codex', ['--version']),
   agyModels: () => runCli('agy', ['models']),
-  claudePlugins: () => runCli('claude', ['plugin', 'list']),
+  claudePlugins: () => runCli('claude', ['plugin', 'list', '--json']),
 });

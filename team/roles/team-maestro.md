@@ -80,6 +80,8 @@ trivial blocker: tell the human, and send it to the same validators as any other
   footer, update the `Team Roster` tables and record the reason in `Decisions`. Tell the human in one line, with the
   new command, so they can carry it to the kit's `team.json` and the saved partitura; never save a partitura yourself:
   it would copy this project's notes into the template.
+- Agents start lean: no MCP servers, and only the plugins their role needs. Turn on what the project's stack requires,
+  per agent, as `maestri-budget` describes (Load only what the work needs), and record it in `Team Roster`.
 - `Team Roster` lists the contingencies with their trigger. When one holds, apply it the same way.
 - After two weeks of real use, review quota use per pool, rebalance by the map and report what you changed.
 

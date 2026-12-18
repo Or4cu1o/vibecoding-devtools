@@ -1,0 +1,13 @@
+{
+    "claudeMdExcludes": ["**/rules/ecc/common/**"],
+    "disableBundledSkills": true,
+    "autoMemoryEnabled": false,
+    "permissions": {
+        "deny": ["AskUserQuestion", "ListAgents", "ReportFindings", "ScheduleWakeup", "Workflow"]
+    },
+    "env": {
+        "ECC_GATEGUARD": "off",
+        "ECC_HOOK_PROFILE": "minimal",
+        "ECC_SESSION_START_CONTEXT": "off"
+    }
+}

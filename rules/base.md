@@ -21,5 +21,8 @@ Apply to every project and risk level. These take precedence over process rules 
   benefits from parallel execution, with a short request stating the risk level.
 - **Stop and flag:** if a task seems to require violating an architecture, economy, security or app boundary rule,
   stop and tell the owner before working around it.
+- **Small outputs:** everything a command prints stays in context and is paid for again on every turn. Search before
+  opening a file and read only the lines you need; `git diff --stat` before a diff, then file by file; quiet test
+  reporters; `tail` or filters on logs.
 - **Commits:** one commit per complete unit of work or when switching tasks, not after every edit.
 - **App README:** if an app's structure, role or flow changes, update that app's `README.md` in the same commit.

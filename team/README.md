@@ -13,6 +13,7 @@ roles and the global partitura `vibecoding-devtools`.
 | `notes/team-roster.md` | Permanent `Team Roster` note: agents, pools, topology, approvals, contingencies |
 | `notes/project-context/*.md` | Blank pages of the `Project Context` fichário, filled per project |
 | `team.json` | Manifest: agents, launch commands, colors, ropes, notes, portal and partitura |
+| `settings/claude-agent.json` | Lean session settings of the Claude Code specialists; installed per agent as `~/.vibecoding-devtools/team/<role>.json` |
 | `settings/task-runner-limited.json` | Antigravity session allowlist for the Task Runner; installed as a file in `~/.vibecoding-devtools/team/` |
 | `partitura/vibecoding-devtools.maestripartitura` | Export of the partitura from the Maestri app: roles, commands, notes, portal, ropes |
 
@@ -25,16 +26,16 @@ every CLI by the kit installer; they do not repeat them.
 | Agent | Role | Launch command |
 |---|---|---|
 | Regente | Team Maestro | preset `Team Maestro` (Maestro on): `claude --model claude-opus-5-5 --effort high --permission-mode auto --add-dir ../../..` |
-| Vitral | Frontend Engineer | `claude --model claude-sonnet-5-5 --effort high --permission-mode auto --add-dir ../../..` |
-| Bússola | UX/UI Designer | `claude --model claude-opus-5-5 --effort high --permission-mode auto --add-dir ../../..` |
-| Alicerce | Backend Architect | `agy --model gemini-4-carbon-high --mode auto --add-dir ../../..` |
-| Sentinela | AppSec Auditor | `claude --model claude-opus-5-5 --effort medium --permission-mode auto --add-dir ../../.. --disallowedTools Edit Write NotebookEdit` |
-| Crivo | Code Reviewer | `claude --model claude-sonnet-5-5 --effort high --permission-mode auto --add-dir ../../.. --disallowedTools Edit Write NotebookEdit` |
-| Guindaste | DevOps Engineer | same as Alicerce |
-| Forja | Backend Engineer | same as Alicerce |
-| Ensaio | QA Engineer | `agy --model gemini-4-hydrogen-xhigh --mode auto --add-dir ../../..` |
-| Aquarela | Visual Asset Designer | `codex --no-daemon --approve-for-me -m gpt-6.2-sol -c model_reasoning_effort=low --add-dir ../../..` |
-| Retina | Visual QA Inspector | `agy --model gemini-4-hydrogen-high --mode auto --add-dir ../../..` |
+| Vitral | Frontend Engineer | `claude --model claude-sonnet-5-5 --effort medium --permission-mode auto --strict-mcp-config --settings <file> --add-dir ../../.. --disallowedTools Agent` |
+| Bússola | UX/UI Designer | same as Vitral, without `--disallowedTools Agent` |
+| Alicerce | Backend Architect | `agy --model gemini-4-carbon-medium --mode auto --add-dir ../../..` |
+| Sentinela | AppSec Auditor | `claude --model claude-opus-5-5 --effort medium --permission-mode auto --strict-mcp-config --settings <file> --add-dir ../../.. --disallowedTools Agent Edit Write NotebookEdit` |
+| Crivo | Code Reviewer | `claude --model claude-sonnet-5-5 --effort medium --permission-mode auto --strict-mcp-config --settings <file> --add-dir ../../.. --disallowedTools Agent Edit Write NotebookEdit` |
+| Guindaste | DevOps Engineer | `agy --model gemini-4-hydrogen-high --mode auto --add-dir ../../..` |
+| Forja | Backend Engineer | same as Guindaste |
+| Ensaio | QA Engineer | `agy --model gemini-4-hydrogen-medium --mode auto --add-dir ../../..` |
+| Aquarela | Visual Asset Designer | `codex --no-daemon --approve-for-me --disable plugins --disable apps -m gpt-6.2-sol -c model_reasoning_effort=low --add-dir ../../..` |
+| Retina | Visual QA Inspector | same as Ensaio |
 | Sonda | Research Analyst | same as Alicerce |
 | Formiga | Task Runner | `agy --model gemini-3.8-flash-medium --mode accept-edits --add-dir ../../.. --settings <file>` |
 
@@ -43,13 +44,19 @@ every CLI by the kit installer; they do not repeat them.
   `Team Maestro` (its own name, so the kit never creates or changes a generic preset such as `Maestro Opus High`)
   carries it as well; start a Maestro with it from a role folder, since from the workspace root `../../..` points
   three folders above it.
-- `<file>` is `task-runner-limited.json` in `~/.vibecoding-devtools/team/` (a path, quoted if it has spaces), written by
-  `team` from `settings/task-runner-limited.json`: a stable path that does not depend on the npx cache and works in
+- `<file>` is in `~/.vibecoding-devtools/team/` (a path, quoted if it has spaces), written by `team` from `settings/`:
+  `task-runner-limited.json` for Formiga, `<role file name>.json` for a Claude Code specialist (for example
+  `frontend-engineer.json`). It is a stable path that does not depend on the npx cache and works in
   POSIX shells and PowerShell. Commands outside its allowlist prompt.
+- The Claude Code specialists start lean: no MCP servers, bundled skills or ECC common rules, GateGuard off, no
+  subagents (except Bússola, whose Impeccable critique runs in isolated ones), and of the plugins that load in every
+  project (`claude plugin list --json`, scopes `user` and `synced`) only those in the agent's `plugins` list in
+  `team.json`. Plugins a project enables for itself stay on. Regente adds what a project needs. The Maestro preset
+  keeps the user's full setup.
 - Antigravity commands carry no `--effort`: the effort is in the model id, and a different `--effort` stops the CLI.
-- These commands follow the model map in `notes/team-roster.md` (reviewed 2026-11-18) for Claude Max, ChatGPT Plus and
-  Google AI Ultra. Regente surveys the environment at the start of a session and moves agents along the map when a
-  model or plan is missing or a pool runs off pace (`maestri-budget` skill).
+- These commands follow the model map in `notes/team-roster.md` (efforts revised 2026-12-18) for Claude Max, ChatGPT
+  Plus and Google AI Ultra. Regente surveys the environment at the start of a session and moves agents along the map
+  when a model or plan is missing or a pool runs off pace (`maestri-budget` skill).
 - Model ids change: check `codex debug models` and `agy models` before reusing a command.
 
 ## Topology
@@ -88,7 +95,7 @@ team without it; the partitura is then not saved, since the team is incomplete. 
 brought back with `--model`: run the kit install again with it in `--clis`.
 
 `--roles-only` launches nothing and needs only `maestri`. Then, before changing anything, it stops on conflicts: a role
-with other text, a preset with another command or Maestro setting, a Task Runner settings file with other content (each
+with other text, a preset with another command or Maestro setting, an agent settings file with other content (each
 replaced with `--update-roles`), and an agent you reach with another role. It writes the settings file when missing,
 leaves identical roles and files alone and skips agents, notes and the portal you already reach and a partitura that
 already has the name. `--dry-run` prints `write <path>` for the file and writes nothing. Then answer each agent's
@@ -134,11 +141,12 @@ running Maestri; sign in to Gemini there once.
 
 Edit the role files or `team.json`, then run `npx vibecoding-devtools team --roles-only --update-roles` to rewrite the
 installed roles that differ. A full `team --update-roles` also replaces the Maestro preset with `maestri preset set`
-when its command changed, and the Task Runner settings file when its content changed.
+when its command changed, and the agents' settings files when their content changed (also
+when you installed or removed a Claude Code plugin).
 Maestri restarts the agents that use a rewritten role, and their chat context is lost: run it between tasks.
 Agents already recruited keep the command they were launched with (the preset command applies to new terminals only).
 To apply a changed command, run `maestri recruit --replace "<agent>" --command "<command>"` for that agent between
-tasks, with the command from the table above and, for Formiga, the path of the settings file. Save the partitura again
+tasks, with the command from the table above and the path of the agent's settings file. Save the partitura again
 with `maestri partitura update "vibecoding-devtools" <agents> --without-me` when agents, ropes or notes change, then
 export it again from the Maestri app over `partitura/vibecoding-devtools.maestripartitura`. Save and export only from a
 canvas that holds the team with the kit's notes (`Team Roster` matching `notes/team-roster.md`, blank `Project Context`

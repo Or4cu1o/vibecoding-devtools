@@ -19,7 +19,7 @@ const tools = (over = {}) => ({
   onPath: () => true,
   codexModels: () => codexList('gpt-x'),
   agyModels: () => agyList('gemini-x'),
-  claudePlugins: () => 'Installed plugins:\n\n  ❯ ecc@ecc\n    Status: enabled\n',
+  claudePlugins: () => JSON.stringify([{ id: 'ecc@ecc', scope: 'user', enabled: true }]),
   ...over,
 });
 
@@ -31,7 +31,7 @@ test('nothing is missing when the CLIs, models and ECC are there', () => {
 test('whole-run problems are listed together: maestri or a preset CLI, an unknown --model agent, ECC', () => {
   const problems = missingPrerequisites(manifest, tools({
     onPath: (bin) => bin !== 'maestri',
-    claudePlugins: () => 'Installed plugins:\n\n  ❯ impeccable@impeccable\n',
+    claudePlugins: () => JSON.stringify([{ id: 'impeccable@impeccable', scope: 'user', enabled: true }]),
   }), { overrides: new Map([['Z', 'any']]) });
   assert.deepEqual(problems, [
     'maestri is not on PATH',

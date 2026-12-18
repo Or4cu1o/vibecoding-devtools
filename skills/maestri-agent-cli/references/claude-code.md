@@ -79,6 +79,33 @@ Persistent rules live in `~/.claude/settings.json` (under `CLAUDE_CONFIG_DIR` wh
 `--dangerously-skip-permissions` and `--permission-mode bypassPermissions` bypass permission checks. Use them only
 at the user's explicit request, never as the default autonomous launch.
 
+## Lean launch
+
+Everything a session loads is sent again on every turn. Measured with `claude -p "/context"` on a machine with ECC,
+Impeccable, four other plugins and synced skills (2.1.352, 2026-12-18): 58k tokens before the first message by default,
+15k with the flags below. The same one-line edit went from 219k to 81k input tokens, at half the cost.
+
+```bash
+claude --permission-mode auto --strict-mcp-config --settings /path/to/agent.json
+```
+
+| Setting | Effect |
+|---|---|
+| `--strict-mcp-config` | No MCP server, plugin or claude.ai connector, except those in `--mcp-config <file>` |
+| `enabledPlugins`: `{"<id>": false}` | Drops the plugin's skills, agents and hooks for this session |
+| `claudeMdExcludes`: `["**/rules/ecc/common/**"]` | Skips memory files by glob on the absolute path |
+| `disableBundledSkills`: `true` | Drops the bundled skills (`/code-review`, `/security-review`...) |
+| `permissions.deny`: bare tool names | Removes the tool definitions. Deny `Workflow` too when bundled skills are off: alone it grows by 8k |
+| `autoMemoryEnabled`: `false` | No project memory read or written |
+| `env`: `ECC_GATEGUARD=off`, `ECC_HOOK_PROFILE=minimal` | For an agent that keeps ECC: no fact-forcing denials, which cost a turn each |
+
+- List plugin ids with `claude plugin list --json`. Turn off those with scope `user` or `synced`, except the ones the
+  agent's work needs; the ones a project enables for itself stay on.
+- Deny `Agent` too (`--disallowedTools Agent`) unless the agent's skills run isolated subagents, as Impeccable's critique
+  does: subagents spend the same quota, and another agent on the canvas can take that work.
+- `--disable-slash-commands` also drops the kit's skills, and `--bare` needs an API key: use neither.
+- Check the result with `/context` in the agent, or with the `-p` command above and the same flags.
+
 ## Permission prompts
 
 Only in `manual` mode (and for commands in `accept edits`). In `auto` mode the agent decides on its own and asks only
