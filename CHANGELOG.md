@@ -5,6 +5,8 @@ Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https
 
 ## [Unreleased]
 
+## [2.1.2] - 2026-12-18
+
 ### Changed
 
 - The Maestro's role, the `Team Roster` note and the `maestri-budget` skill run `team --only` with the kit's version, so
