@@ -644,3 +644,15 @@ test("Claude lists a plugin once per scope: a project entry does not hide the us
   const actions = thirdPartyApi.thirdPartyActions(choices, { clis, installed: found }, { home });
   assert.deepEqual(actions.map((a) => [a.type, a.situation]), [["summary", "same"]]);
 });
+
+test("A project plan reads the project's plugin entry before the user one, in any listing order", (t) => {
+  const home = installedHome(t);
+  const entries = [["user", "4.8.0"], ["project", "4.7.0"]]
+    .map(([scope, version]) => ({ name: "impeccable@impeccable", scope, version, installed: true }));
+  const choices = { scope: "project", ecc: { clis: [] }, impeccable: { clis: ["claude"] } };
+  for (const items of [entries, [...entries].reverse()]) {
+    const [action] = thirdPartyApi.thirdPartyActions(choices,
+      { plugins: { claude: items } }, { home, project: path.join(home, "project") });
+    assert.equal(action.version, "4.7.0");
+  }
+});
