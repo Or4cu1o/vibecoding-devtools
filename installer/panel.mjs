@@ -11,7 +11,7 @@ const uniqueList = (value, allowed, name) => {
 };
 
 export function parseFlags(args = []) {
-  const booleans = ['dry-run', 'yes', 'force', 'json', 'maestri', 'no-maestri', 'hooks', 'no-hooks', 'ecc-hooks', 'no-ecc-hooks', 'impeccable-hooks', 'no-impeccable-hooks', 'project', 'help'];
+  const booleans = ['dry-run', 'yes', 'force', 'json', 'maestri', 'no-maestri', 'subagents', 'no-subagents', 'hooks', 'no-hooks', 'ecc-hooks', 'no-ecc-hooks', 'impeccable-hooks', 'no-impeccable-hooks', 'project', 'help'];
   const strings = ['clis', 'cli', 'scope', 'ecc', 'ecc-clis', 'ecc-stacks', 'stacks', 'impeccable', 'impeccable-clis'];
   const options = Object.fromEntries([...booleans.map((k) => [k, { type: 'boolean' }]), ...strings.map((k) => [k, { type: 'string' }])]);
   const { values, positionals } = parseArgs({ args, options, allowPositionals: true, strict: true });
@@ -22,11 +22,11 @@ export function parseFlags(args = []) {
     if (values[a] !== undefined && values[b] !== undefined) throw new Error(`Use only --${a} or --${b}`);
   }
   if (values.project && values.scope && values.scope !== 'project') throw new Error('--project conflicts with --scope');
-  for (const name of ['maestri', 'hooks', 'ecc-hooks', 'impeccable-hooks']) {
+  for (const name of ['maestri', 'subagents', 'hooks', 'ecc-hooks', 'impeccable-hooks']) {
     if (values[name] && values[`no-${name}`]) throw new Error(`Use only --${name} or --no-${name}`);
   }
   return { command, ...values,
-    hasChoices: [...strings, 'project', 'maestri', 'no-maestri', 'hooks', 'no-hooks', 'ecc-hooks', 'no-ecc-hooks', 'impeccable-hooks', 'no-impeccable-hooks'].some((k) => values[k] !== undefined) };
+    hasChoices: [...strings, 'project', 'maestri', 'no-maestri', 'subagents', 'no-subagents', 'hooks', 'no-hooks', 'ecc-hooks', 'no-ecc-hooks', 'impeccable-hooks', 'no-impeccable-hooks'].some((k) => values[k] !== undefined) };
 }
 
 export function choicesFromFlags(flags, detection, saved) {
@@ -41,8 +41,10 @@ export function choicesFromFlags(flags, detection, saved) {
       'impeccable-hooks': flags['impeccable-hooks'] ?? (impeccable && impeccable !== 'none' ? saved.impeccable.hooks : false),
       'ecc-stacks': flags['ecc-stacks'] ?? flags.stacks ?? (scope === 'project' && ecc && ecc !== 'none' ? saved.ecc.stacks.join(',') : '') };
   }
-  flags = { ...flags };
-  for (const name of ['maestri', 'hooks', 'ecc-hooks', 'impeccable-hooks']) {
+  // Saved subagents are dropped along with Claude Code; asking for them without it is an error below.
+  const targetsClaude = (flags.clis ?? flags.cli ?? '').split(',').some((c) => c.trim() === 'claude');
+  flags = { ...flags, subagents: flags.subagents ?? (targetsClaude ? saved?.subagents : undefined) };
+  for (const name of ['maestri', 'subagents', 'hooks', 'ecc-hooks', 'impeccable-hooks']) {
     if (flags[`no-${name}`]) flags[name] = false;
   }
   const clis = flags.clis ?? flags.cli;
@@ -58,12 +60,13 @@ export function choicesFromFlags(flags, detection, saved) {
   if (scope === 'project' && (!detection.project?.inRepository || !detection.project.root)) throw new Error('Project scope requires a git repository');
   const eccClis = uniqueList(flags.ecc ?? flags['ecc-clis'] ?? '', ['claude', 'codex'], 'ECC CLI');
   const impeccableClis = uniqueList(flags.impeccable ?? flags['impeccable-clis'] ?? '', CLIS, 'Impeccable CLI');
+  if (flags.subagents && !targets.includes('claude')) throw new Error('--subagents requires claude in --clis');
   const stacksFlag = flags['ecc-stacks'] ?? flags.stacks;
   const stacks = stacksFlag === undefined ? (scope === 'project' && eccClis.length ? detection.project.stacks ?? [] : []) : uniqueList(stacksFlag, STACKS, 'ECC package');
   if (flags['ecc-hooks'] && !eccClis.length) throw new Error('--ecc-hooks requires --ecc with CLIs');
   if (flags['impeccable-hooks'] && !impeccableClis.length) throw new Error('--impeccable-hooks requires --impeccable with CLIs');
   if (stacks.length && (!eccClis.length || scope !== 'project')) throw new Error('Stack packages require ECC and project scope');
-  return { clis: targets, scope, ...(scope === 'project' ? { root: detection.project.root } : {}), maestri: flags.maestri ?? false,
+  return { clis: targets, scope, ...(scope === 'project' ? { root: detection.project.root } : {}), maestri: flags.maestri ?? false, subagents: flags.subagents ?? false,
     hooks: flags['no-hooks'] ? false : flags.hooks ?? true,
     ecc: { clis: eccClis, hooks: flags['ecc-hooks'] ?? false, stacks: [...stacks] }, impeccable: { clis: impeccableClis, hooks: flags['impeccable-hooks'] ?? false } };
 }
@@ -93,6 +96,9 @@ export async function panel(detection, { prompts = clack } = {}) {
     { value: 'global', label: 'Global' }, ...(detection.project?.inRepository ? [{ value: 'project', label: `Project: ${detection.project.root}` }] : []),
   ] });
   const maestri = await ask('confirm', { message: 'Include the Maestri pack?', initialValue: false });
+  // Without Maestri the team can still work inside Claude Code, as subagents of one session.
+  const subagents = clis.includes('claude') ? await ask('confirm', { message: 'Install the specialist team as Claude Code subagents?'
+    + (maestri ? ' (the Maestri team does not need them)' : ''), initialValue: !maestri }) : false;
   const kitHooks = await ask('confirm', { message: 'Install kit hooks?', initialValue: true });
   const eccClis = await ask('multiselect', { message: 'Which CLIs should receive ECC?', options: offered.filter(({ value }) => value !== 'agy'), initialValues: [], required: false });
   let hooks = false;
@@ -103,5 +109,5 @@ export async function panel(detection, { prompts = clack } = {}) {
   }
   const impeccableClis = await ask('multiselect', { message: 'Which CLIs should receive Impeccable?', options: offered, initialValues: [], required: false });
   const impeccableHooks = impeccableClis.length ? await ask('confirm', { message: 'Enable Impeccable hooks?', initialValue: false }) : false;
-  return choicesFromFlags({ clis: clis.join(','), scope, maestri, hooks: kitHooks, ecc: eccClis.join(','), 'ecc-hooks': hooks, 'ecc-stacks': stacks.join(','), impeccable: impeccableClis.join(','), 'impeccable-hooks': impeccableHooks }, detection);
+  return choicesFromFlags({ clis: clis.join(','), scope, maestri, subagents, hooks: kitHooks, ecc: eccClis.join(','), 'ecc-hooks': hooks, 'ecc-stacks': stacks.join(','), impeccable: impeccableClis.join(','), 'impeccable-hooks': impeccableHooks }, detection);
 }

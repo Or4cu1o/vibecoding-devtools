@@ -28,7 +28,7 @@ confirmação. Use `--dry-run` para apenas conferir o plano. Detalhes no [guia d
 | [`skills/`](skills/) | triagem de risco, revisão de segurança e operação do Maestri |
 | [`templates/`](templates/) | `AGENTS.md` e `CLAUDE.md` para projetos, e `.coderabbit.yaml` |
 | [Hooks](hooks/README.md) | `secret-scan`, `maestri-protocol` e `full-suite` implementados |
-| [`team/`](team/README.md) | equipe de 13 agentes para o Maestri (roles, notas, partitura `vibecoding-devtools`), instalada com `npx vibecoding-devtools team` |
+| [`team/`](team/README.md) | equipe de 13 agentes para o Maestri (roles, notas, partitura `vibecoding-devtools`), instalada com `npx vibecoding-devtools team`; sem o Maestri, os especialistas viram subagentes do Claude Code com `--subagents` |
 | [`docs/`](docs/) | instalação, compatibilidade, Maestri em máquina remota e justificativas das regras |
 
 O `secret-scan` verifica segredos com gitleaks antes de commits. O `maestri-protocol` valida mensagens e exige o pacote

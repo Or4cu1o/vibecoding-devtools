@@ -13,6 +13,7 @@ roles and the global partitura `vibecoding-devtools`.
 | `notes/team-roster.md` | Permanent `Team Roster` note: agents, pools, topology, approvals, contingencies |
 | `notes/project-context/*.md` | Blank pages of the `Project Context` fichário, filled per project |
 | `team.json` | Manifest: agents, launch commands, colors, ropes, notes, portal and partitura |
+| `subagents.json`, `roles/_subagent-protocol.md` | The specialists as Claude Code subagents: name, model, tools, when to use, and the block appended to each role |
 | `settings/claude-agent.json` | Lean session settings of the Claude Code specialists; installed per agent as `~/.vibecoding-devtools/team/<role>.json` |
 | `settings/task-runner-limited.json` | Antigravity session allowlist for the Task Runner; installed as a file in `~/.vibecoding-devtools/team/` |
 | `partitura/vibecoding-devtools.maestripartitura` | Export of the partitura from the Maestri app: roles, commands, notes, portal, ropes |
@@ -58,6 +59,19 @@ every CLI by the kit installer; they do not repeat them.
   Plus and Google AI Ultra. Regente surveys the environment at the start of a session and moves agents along the map
   when a model or plan is missing or a pool runs off pace (`maestri-budget` skill).
 - Model ids change: check `codex debug models` and `agy models` before reusing a command.
+
+## Without Maestri
+
+`npx vibecoding-devtools install --clis claude --subagents` installs the specialists as Claude Code subagents, in
+`~/.claude/agents/` or, with `--project`, in the repository's `.claude/agents/`. Your session takes Regente's place: it
+delegates on its own from each description, or when you name one (`use team-code-reviewer on this branch`).
+
+- Eleven agents, from the same role texts: all but Regente and Aquarela, whose image tool belongs to Codex. Names say
+  the role (`team-backend-engineer`), since nobody sees a canvas. They report to your session, never to each other.
+- Models follow the map's Claude column in `subagents.json`: Opus for architecture and security, Haiku for chores,
+  Sonnet for the rest, all at medium effort (Haiku has none).
+- Each starts with its own context and leaves only a short report in yours. They still share the session's hooks and
+  settings, so the lean launch of the Maestri team does not apply to them.
 
 ## Topology
 

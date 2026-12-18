@@ -24,6 +24,7 @@ Update removes unchanged kit-owned items absent from the new plan; edited and th
 --scope global|project       Global by default; project requires a git repository
 --project                    Shortcut for --scope project
 --maestri / --no-maestri     Include or disable Maestri rules and skills
+--subagents / --no-subagents  Install the specialist team as Claude Code subagents (default: disabled)
 --hooks / --no-hooks         Install kit hooks (default: enabled; Maestri hook requires --maestri)
 --ecc claude,codex            ECC CLIs (default: none)
 --ecc-hooks / --no-ecc-hooks  Enable or disable ECC hooks (default: disabled)

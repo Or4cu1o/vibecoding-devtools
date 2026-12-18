@@ -13,6 +13,9 @@ Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https
   session went from about 58k to 15k tokens. Codex runs with plugins and apps off.
 - `team --only <Agent>,<Agent>`: recruit only the agents the work needs, with their role, model, lean settings and
   ropes, without a partitura. A Maestro of the team can run it from its own terminal.
+- Installer: `--subagents` (also asked in the panel) installs eleven of the team's specialists as Claude Code subagents,
+  for those who do not use Maestri. They are built from the same role texts and go to `.claude/agents/team-*.md` of the
+  chosen scope; `update` and `uninstall` manage them like the rest of the kit.
 - `maestri-budget`: an agent lifecycle. Recruit when the first task is ready, clear when a task is closed, dismiss when
   the plan has no more work for the agent. The skill is about a quarter shorter.
 - `maestri-agent-cli` references: **Lean launch** per CLI, with measured effects. `maestri-budget`: effort follows the
