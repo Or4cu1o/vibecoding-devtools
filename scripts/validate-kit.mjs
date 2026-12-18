@@ -83,6 +83,20 @@ for (const file of listMarkdown(root)) {
   }
 }
 
+// Commands that name the kit's version must name this one, and the ones agents run must name it: an unpinned npx can
+// run a kit other than the installed roles and skills.
+const version = exists("package.json") ? JSON.parse(read(path.join(root, "package.json"))).version : null;
+for (const file of version ? listMarkdown(root) : []) {
+  if (rel(file) === "CHANGELOG.md") continue;
+  const text = read(file);
+  for (const [, pinned] of text.matchAll(/vibecoding-devtools(?:@|#v)(\d+\.\d+\.\d+(?:-[\w.]+)?)/g)) {
+    if (pinned !== version) error(rel(file), `pins vibecoding-devtools ${pinned}; package.json has ${version}`);
+  }
+  if (/^(?:team\/(?:roles|notes)|skills|rules)\//.test(rel(file)) && /npx (?:-y )?vibecoding-devtools(?![@\w-])/.test(text)) {
+    error(rel(file), `npx vibecoding-devtools without a version; pin @${version}`);
+  }
+}
+
 if (!/^## \[Unreleased\]$/m.test(read(path.join(root, "CHANGELOG.md")))) {
   error("CHANGELOG.md", "missing ## [Unreleased] section");
 }

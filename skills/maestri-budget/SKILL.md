@@ -120,8 +120,8 @@ You choose; the user pins the exceptions.
 An agent costs quota for the context it drags along, and memory on the machine while it is open.
 
 1. **Recruit when its first task is ready**, not the whole team at the start. For the kit's team,
-   `npx -y vibecoding-devtools team --only <Agent>,<Agent>` recruits with the installed roles, models, lean settings and
-   ropes; no partitura is needed. For any other need, `maestri role create` and `maestri recruit` as the
+   `npx -y vibecoding-devtools@2.1.1 team --only <Agent>,<Agent>` recruits with the installed roles, models, lean
+   settings and ropes; no partitura is needed. For any other need, `maestri role create` and `maestri recruit` as the
    `maestri-manager` skill shows, with the CLI's lean launch flags.
 2. **Keep the same agent for a chain of related tasks**, one right after the other: in the measurements of
    [token-costs.md](references/token-costs.md) the second task cost a third to a fifth of one in a new session.

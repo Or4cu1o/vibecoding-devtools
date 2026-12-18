@@ -19,7 +19,8 @@ to work on the kit itself; the project template is in `templates/AGENTS.md`.
 ## Versions
 
 SemVer with tag `vX.Y.Z`. Every change goes under `[Unreleased]` in `CHANGELOG.md`, in the same commit; on release,
-the section becomes `[X.Y.Z] - YYYY-MM-DD`. Conventional Commits.
+the section becomes `[X.Y.Z] - YYYY-MM-DD`. Conventional Commits. The release also updates every pinned
+`vibecoding-devtools@X.Y.Z` command (README, docs, team and skills); `validate-kit` rejects one left behind.
 
 ## Verification
 
