@@ -24,6 +24,18 @@ const choices = (extra = {}) => ({ clis: ["claude", "codex", "agy"], scope: "glo
   ecc: { clis: [], hooks: false, stacks: [] }, impeccable: { clis: [] }, ...extra });
 const destination = (action) => action.destination.replace(/\\/g, "/");
 
+test("Subagents go to the agents folder of the chosen scope, only when asked and only for Claude Code", (t) => {
+  const paths = environment(t);
+  const agents = (extra) => buildPlan(choices(extra), {}, paths).filter((a) => destination(a).includes("/.claude/agents/"));
+  assert.equal(agents({}).length, 0);
+  assert.equal(agents({ clis: ["codex"], subagents: true }).length, 0);
+  for (const [scope, root] of [["global", paths.home], ["project", paths.project]]) {
+    const found = agents({ subagents: true, scope });
+    assert.ok(found.some((a) => a.destination === path.join(root, ".claude", "agents", "team-code-reviewer.md")), scope);
+    assert.ok(found.every((a) => a.cli === "claude" && a.type === "write" && fs.existsSync(a.source)));
+  }
+});
+
 test("Real global kit plans preserve destinations, content and metadata without writes", (t) => {
   const paths = environment(t);
   const options = choices();

@@ -65,6 +65,7 @@ npx vibecoding-devtools@2.0.0 update      # updates using saved choices
    - Impeccable: which CLIs.
    - Maestri: install the `maestri-messaging` and `maestri-usage` rules and the `maestri-protocol`, `maestri-agent-cli`
      and `maestri-budget` skills?
+   - With Claude Code: install the team's specialists as subagents? Suggested when the Maestri pack is not chosen.
 5. **Summary:** lists each file and command to run (dry-run) and asks for confirmation.
 6. **Installation:** third parties first, then the kit. Stops on any error, never leaving an incomplete install
    silently.
@@ -170,6 +171,7 @@ download ECC. `uninstall` continues to use item ownership and hashes, preserving
 | Global ECC rules | `common` and `web` in `~/.claude/rules/ecc/` | `common` in `~/.codex/vibecoding/ecc/`, read on demand | not installed |
 | Stack rules (project) | `.claude/rules/ecc/<package>/` | project `AGENTS.md` row pointing to the package | not installed |
 | Kit skills | `~/.claude/skills/` | `~/.agents/skills/` | `~/.gemini/config/skills/` |
+| Team subagents (`--subagents`) | `~/.claude/agents/team-*.md` | not installed | not installed |
 | Kit hooks | `~/.claude/settings.json` | `~/.codex/hooks.json` (user approves in `/hooks`) | `~/.gemini/config/hooks.json` |
 | Project template | `CLAUDE.md` with `@AGENTS.md` | `AGENTS.md` | `AGENTS.md` |
 | Maestri command rules | not needed (auto mode) | `~/.codex/rules/vibecoding-devtools-maestri.rules`, global in either scope | not needed (auto mode) |

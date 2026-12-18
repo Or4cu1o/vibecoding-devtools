@@ -8,6 +8,7 @@ import { convertAntigravityRule, readFrontmatter, buildCodexBlock } from "./conv
 import { hookActions } from './hooks.mjs';
 import { jsonMergeSituation } from './json-merge.mjs';
 import { envListSituation } from './env-list.mjs';
+import { subagentFiles } from './subagents.mjs';
 
 const CLIS = ["claude", "codex", "agy"];
 const uniqueList = (items = []) => [...new Set(items)].sort();
@@ -222,6 +223,14 @@ export function buildPlan(choices, detection, paths) {
         if (!skill.isDirectory() || (!choices.maestri && skill.name.startsWith("maestri-"))) continue;
         add("copy", "kit", cli, path.join(kit, "skills", skill.name),
           path.join(destinationSkills, skill.name), null, `Kit skill: ${skill.name}`);
+      }
+      if (cli === "claude" && choices.subagents) {
+        const read = (file) => fs.readFileSync(path.join(kit, "team", file), "utf8");
+        const agents = subagentFiles({ subagents: JSON.parse(read("subagents.json")), team: JSON.parse(read("team.json")), read });
+        for (const { name, source, content } of agents) {
+          add("write", "kit", cli, path.join(kit, "team", source), path.join(root, ".claude", "agents", `${name}.md`),
+            content, `Subagent: ${name}`);
+        }
       }
       // Agents message each other through the maestri CLI, which runs outside Codex's sandbox. The rules go to the
       // user layer in either scope so every workspace's agents get them.

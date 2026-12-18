@@ -171,7 +171,7 @@ test('Update uses the saved project root and all resolved choices; overrides sel
   const op = environment(t);
   const project = path.join(op.root, 'saved-project');
   const current = path.join(op.root, 'current-project');
-  const saved = { clis: ['claude'], scope: 'project', root: project, maestri: true, hooks: false,
+  const saved = { clis: ['claude'], scope: 'project', root: project, maestri: true, subagents: true, hooks: false,
     ecc: { clis: ['claude'], hooks: true, stacks: ['python'] }, impeccable: { clis: ['codex'], hooks: true } };
   saveState({ items: [], choices: saved }, { home: op.home });
   const config = { ...op, cwd: current, detect: ({ cwd }) => ({ ...detection(), project: { inRepository: true, root: cwd, stacks: ['typescript'] } }),
@@ -183,7 +183,7 @@ test('Update uses the saved project root and all resolved choices; overrides sel
   assert.deepEqual(json(op).choices, saved);
   op.stdout.length = 0;
   assert.equal(await main(['update', '--project', '--cli=agy', '--no-maestri', '--hooks', '--ecc-clis=codex', '--no-ecc-hooks', '--stacks=typescript', '--impeccable-clis=agy', '--no-impeccable-hooks', '--yes', '--json'], config), 0);
-  const expected = { clis: ['agy'], scope: 'project', root: current, maestri: false, hooks: true,
+  const expected = { clis: ['agy'], scope: 'project', root: current, maestri: false, subagents: false, hooks: true,
     ecc: { clis: ['codex'], hooks: false, stacks: ['typescript'] }, impeccable: { clis: ['agy'], hooks: false } };
   assert.deepEqual(json(op).choices, expected);
   assert.deepEqual(readState({ home: op.home }).choices, expected);

@@ -1,0 +1,17 @@
+{
+  "protocol": "roles/_subagent-protocol.md",
+  "caller": "the caller",
+  "agents": [
+    { "agent": "Vitral", "name": "team-frontend-engineer", "model": "sonnet", "effort": "medium", "color": "blue", "tools": "Read, Edit, Write, Bash, Grep, Glob, Skill, WebFetch", "description": "Implements web UI from an agreed spec: pages, components, states, forms, API integration. Not for visual direction." },
+    { "agent": "Bússola", "name": "team-ux-ui-designer", "model": "sonnet", "effort": "medium", "color": "purple", "tools": "Read, Edit, Write, Bash, Grep, Glob, Skill, Agent, WebFetch", "description": "Designs flows, layouts and the design system (DESIGN.md) before UI is built. Use model opus for a new visual direction." },
+    { "agent": "Alicerce", "name": "team-backend-architect", "model": "opus", "effort": "medium", "color": "purple", "tools": "Read, Edit, Write, Bash, Grep, Glob, Skill, WebFetch", "description": "Designs data models, API contracts, auth and integrations before implementation. Not for routine code." },
+    { "agent": "Forja", "name": "team-backend-engineer", "model": "sonnet", "effort": "medium", "color": "cyan", "tools": "Read, Edit, Write, Bash, Grep, Glob, Skill, WebFetch", "description": "Implements backend features, migrations, integrations, bots and scripts from a contract or a clear request." },
+    { "agent": "Guindaste", "name": "team-devops-engineer", "model": "sonnet", "effort": "medium", "color": "green", "tools": "Read, Edit, Write, Bash, Grep, Glob, Skill, WebFetch", "description": "Containers, CI/CD, proxies, environments, observability, deploy and rollback. Use model opus for deploy, CI or secrets changes." },
+    { "agent": "Ensaio", "name": "team-qa-engineer", "model": "sonnet", "effort": "medium", "color": "orange", "tools": "Read, Edit, Write, Bash, Grep, Glob, Skill", "description": "Plans, writes and runs tests and judges each acceptance criterion, independently of who implemented it." },
+    { "agent": "Retina", "name": "team-visual-qa-inspector", "model": "sonnet", "effort": "medium", "color": "orange", "tools": "Read, Write, Bash, Grep, Glob", "description": "Compares the running UI with its spec through screenshots, at milestones or after visual changes." },
+    { "agent": "Crivo", "name": "team-code-reviewer", "model": "sonnet", "effort": "medium", "color": "red", "tools": "Read, Bash, Grep, Glob, Skill", "description": "One independent review of a finished change that needs one (Medium or High risk): defects, contracts, maintainability. Read-only." },
+    { "agent": "Sentinela", "name": "team-appsec-auditor", "model": "opus", "effort": "medium", "color": "red", "tools": "Read, Bash, Grep, Glob, Skill, WebFetch", "description": "Threat model before, and audit after, High-risk changes: auth, money, personal data, secrets, exposed input. Read-only." },
+    { "agent": "Sonda", "name": "team-research-analyst", "model": "sonnet", "effort": "medium", "color": "green", "tools": "Read, Write, Bash, Grep, Glob, WebFetch, WebSearch", "description": "Answers a technical question from primary sources: docs, versions, library comparisons, advisories." },
+    { "agent": "Formiga", "name": "team-task-runner", "model": "haiku", "color": "yellow", "tools": "Read, Edit, Write, Bash, Grep, Glob", "description": "Mechanical low-risk chores with exact instructions: renames, moves, counts, formatting. Verify its result." }
+  ]
+}
