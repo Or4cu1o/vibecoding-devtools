@@ -686,3 +686,18 @@ test("A Claude Code without --json falls back to the text list", (t) => {
   assert.deepEqual(found.plugins.claude.items.map((i) => [i.name, i.version, i.scope, i.installed]),
     [["ecc@ecc", "2.2.3", "user", true]]);
 });
+
+test("A warning before the JSON or an unreadable project path does not block the Claude detection", (t) => {
+  const home = installedHome(t);
+  fs.mkdirSync(path.join(home, ".claude"));
+  const projectPath = path.join(home, "gone");
+  // A symlink loop fails with ELOOP, not ENOENT; Windows needs a privilege to create it.
+  if (process.platform !== "win32") fs.symlinkSync(projectPath, projectPath);
+  const items = [{ id: "ecc@ecc", version: "2.2.3", scope: "user", enabled: true },
+    { id: "impeccable@impeccable", version: "4.8.0", scope: "project", enabled: true, projectPath }];
+  const clis = [{ id: "claude", filePath: path.join(home, "claude"), state: "ok" }];
+  const found = detectInstalled({ home, project: home, clis, executePlugins: () => ({ status: 0,
+    stdout: `WARNING: aliases are not on PATH\nWarning: another one\n${JSON.stringify(items, null, 2)}` }) });
+  assert.equal(found.plugins.claude.state, "known", found.plugins.claude.error);
+  assert.deepEqual(found.plugins.claude.items.map((i) => i.name), ["ecc@ecc"]);
+});

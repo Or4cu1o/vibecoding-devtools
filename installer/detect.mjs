@@ -206,8 +206,9 @@ function normalizePlugin(cli, item) {
 
 export function parsePlugins(cli, output) {
   const text = output.replace(/\x1b\[[0-?]*[ -/]*[@-~]/g, "").trim();
-  if (cli === "agy" || /^[\[{]/.test(text)) {
-    const json = JSON.parse(text);
+  const data = text.replace(/^(?:warning\b.*\s+)+/i, ""); // Warnings may come before the JSON.
+  if (cli === "agy" || /^[\[{]/.test(data)) {
+    const json = JSON.parse(data);
     const items = Array.isArray(json) ? json : json?.plugins;
     if (!Array.isArray(items)) throw new Error("Plugin response has no recognized list");
     return items.map((item) => {
@@ -297,8 +298,8 @@ export const CODEX_MARKETPLACES = ["ecc", "impeccable"];
 const samePath = (a, b) => {
   const real = (value) => {
     let resolved = path.resolve(value);
-    try { resolved = fs.realpathSync.native(resolved); }
-    catch (error) { if (error.code !== "ENOENT" && error.code !== "ENOTDIR") throw error; }
+    // A stale or unreadable path of another project must not block the detection: compare it as written.
+    try { resolved = fs.realpathSync.native(resolved); } catch { /* keep the resolved path */ }
     return process.platform === "win32" ? resolved.toLowerCase() : resolved;
   };
   return real(a) === real(b);
