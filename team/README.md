@@ -142,7 +142,7 @@ running Maestri; sign in to Gemini there once.
 Edit the role files or `team.json`, then run `npx vibecoding-devtools team --roles-only --update-roles` to rewrite the
 installed roles that differ. A full `team --update-roles` also replaces the Maestro preset with `maestri preset set`
 when its command changed, and the agents' settings files when their content changed (also
-when you installed or removed a Claude Code plugin).
+after you install or remove a Claude Code plugin, which a plain run does not report).
 Maestri restarts the agents that use a rewritten role, and their chat context is lost: run it between tasks.
 Agents already recruited keep the command they were launched with (the preset command applies to new terminals only).
 To apply a changed command, run `maestri recruit --replace "<agent>" --command "<command>"` for that agent between

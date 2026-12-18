@@ -51,9 +51,16 @@ const catalog = (catalogs, bin, tools) => {
   return catalogs.get(bin);
 };
 
+// The plugins in the output of `claude plugin list --json`; throws when it is not the expected list.
+const pluginList = (json) => {
+  const list = JSON.parse(json);
+  if (!Array.isArray(list)) throw new Error('unexpected output, not a list of plugins');
+  return list.filter((p) => typeof p?.id === 'string');
+};
+
 // Ids of the Claude Code plugins that load in every project: installed for the user or synced from the claude.ai
 // account. Plugins a project enables for itself stay its choice, and the built-in ones belong to the CLI.
-export const everywherePlugins = (json) => [...new Set(JSON.parse(json)
+export const everywherePlugins = (json) => [...new Set(pluginList(json)
   .filter((p) => p.enabled && ['user', 'synced'].includes(p.scope) && !p.id.endsWith('@builtin')).map((p) => p.id))].sort();
 
 // What stops the whole run, all together; an empty list means it may start: the maestri binary, the presets' CLIs and
@@ -85,7 +92,7 @@ export function missingPrerequisites(manifest, tools, { maestri = 'maestri', rol
 
   const claudeRuns = [...bins, ...agentBins].includes('claude');
   if (claudeRuns && !absent.has('claude') && tools.onPath('claude')) {
-    const { value, problem } = attempt('claude plugin list --json', () => JSON.parse(tools.claudePlugins()));
+    const { value, problem } = attempt('claude plugin list --json', () => pluginList(tools.claudePlugins()));
     if (problem) problems.push(problem);
     else if (!value.some((p) => p.id.startsWith('ecc@'))) {
       problems.push('ECC is not installed in Claude Code (claude plugin list shows no ecc@): '

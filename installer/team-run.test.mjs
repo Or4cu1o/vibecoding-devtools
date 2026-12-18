@@ -199,6 +199,26 @@ test('Claude agents get a settings file that keeps only their plugins among thos
   assert.equal(JSON.parse(fs.readFileSync(reviewer, 'utf8')).enabledPlugins['impeccable@impeccable'], false);
 });
 
+test('a plugin installed after the first run is not a conflict; --update-roles writes it to the settings file', async (t) => {
+  const tools = okTools();
+  const { team, settings } = session(t, { tools });
+  assert.equal(await team(), 0);
+  tools.claudePlugins = () => plugins(['ecc@ecc', 'user'], ['new@x', 'user']);
+  assert.equal(await team(), 0);
+  assert.equal(await team('--update-roles'), 0);
+  const file = path.join(path.dirname(settings), 'code-reviewer.json');
+  assert.equal(JSON.parse(fs.readFileSync(file, 'utf8')).enabledPlugins['new@x'], false);
+});
+
+test('an agent left out with --skip-missing gets no settings file', async (t) => {
+  const tools = okTools({ agyModels: () => modelsOf('agy').filter((id) => !/flash|low/.test(id))
+    .map((id) => `${id}\tName`).join('\n') });
+  const { team, settings, maestri } = session(t, { tools });
+  assert.equal(await team('--skip-missing'), 0);
+  assert.equal(maestri.agents.has('Formiga'), false);
+  assert.equal(fs.existsSync(settings), false);
+});
+
 test('--roles-only writes no settings file and needs no agent CLI', async (t) => {
   const { maestri, team, home } = session(t, { tools: okTools({ onPath: (bin) => bin === 'maestri' }) });
   assert.equal(await team('--roles-only'), 0);

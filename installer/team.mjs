@@ -116,12 +116,23 @@ function agentCommand(agent, home, model = modelChoices(agent)[0]) {
 }
 
 // Files the team needs on the machine that runs the agents: [{ path, content }]. `everywhere` lists the Claude Code
-// plugins that load in every project.
-export const teamFiles = (manifest, read, home, everywhere = []) => manifest.agents.filter((a) => a.settingsFile)
-  .map((a) => ({
+// plugins that load in every project; `skip` names the agents left out.
+export const teamFiles = (manifest, read, home, { everywhere = [], skip = new Set() } = {}) => manifest.agents
+  .filter((a) => a.settingsFile && !skip.has(a.name)).map((a) => ({
     path: agentSettingsPath(home, a),
     content: `${JSON.stringify(agentSettings(a, read, everywhere), null, 2)}\n`,
   }));
+
+// Whether an installed settings file differs from the kit's beyond its plugin list, which follows the plugins installed
+// on this machine: a plugin added since the last run is no reason to stop.
+function settingsDiffer(found, content) {
+  const withoutPlugins = (text) => JSON.stringify({ ...JSON.parse(text), enabledPlugins: undefined });
+  try {
+    return withoutPlugins(found) !== withoutPlugins(content);
+  } catch {
+    return true;
+  }
+}
 
 const presetDiffers = (found, preset) => found.command !== preset.command || found.maestro !== Boolean(preset.maestro);
 
@@ -132,7 +143,7 @@ const kitRoles = (manifest, read) => {
 
 // Everything that would make the run touch something that is not the kit's: checked before any change.
 export function teamConflicts(manifest, read, existing, options = {}) {
-  const { rolesOnly = false, updateRoles = false, home = os.homedir(), everywhere = [] } = options;
+  const { rolesOnly = false, updateRoles = false, home = os.homedir() } = options;
   const conflicts = [];
   for (const { role, text } of kitRoles(manifest, read)) {
     if (existing.roles.has(role) && existing.roles.get(role) !== text && !updateRoles) {
@@ -147,8 +158,8 @@ export function teamConflicts(manifest, read, existing, options = {}) {
         + 'rerun with --update-roles to replace it');
     }
   }
-  for (const { path: file, content } of teamFiles(manifest, read, home, everywhere)) {
-    if (existing.files.has(file) && existing.files.get(file) !== content && !updateRoles) {
+  for (const { path: file, content } of teamFiles(manifest, read, home, options)) {
+    if (existing.files.has(file) && settingsDiffer(existing.files.get(file), content) && !updateRoles) {
       conflicts.push(`settings file ${file} exists with other content; rerun with --update-roles to replace it`);
     }
   }
@@ -221,9 +232,9 @@ export function teamCommands(manifest, read, existing, options = {}) {
 
 // Settings files to write: the ones missing, and with --update-roles the ones that differ. Never with --roles-only.
 export function teamFileWrites(manifest, read, existing, options = {}) {
-  const { rolesOnly = false, updateRoles = false, home = os.homedir(), everywhere = [] } = options;
+  const { rolesOnly = false, updateRoles = false, home = os.homedir() } = options;
   if (rolesOnly) return [];
-  return teamFiles(manifest, read, home, everywhere).filter(({ path: file, content }) => !existing.files.has(file)
+  return teamFiles(manifest, read, home, options).filter(({ path: file, content }) => !existing.files.has(file)
     || (updateRoles && existing.files.get(file) !== content));
 }
 
@@ -263,7 +274,7 @@ function planInstall({ manifest, read, run, bin, home, tools, options, out }) {
   const roleNames = new Set(listedNames(run(bin, ['role', 'list'])));
   const presetNames = new Set(listedNames(run(bin, ['preset', 'list'])));
   if (!options.rolesOnly) options.everywhere = everywherePlugins(tools.claudePlugins());
-  const files = teamFiles(manifest, read, home, options.everywhere).map((f) => [f.path, readIfExists(f.path)])
+  const files = teamFiles(manifest, read, home, options).map((f) => [f.path, readIfExists(f.path)])
     .filter(([, text]) => text !== undefined);
   const existing = {
     roles: new Map(manifest.agents.filter((a) => roleNames.has(a.role))
