@@ -1,77 +1,63 @@
 ---
 name: maestri-protocol
-description: Reply format for agent-to-agent messages on the Maestri canvas. Load it whenever you delegate a task to another agent with `maestri ask`, report back to another agent (ask back), or receive a message that starts with `~ ` or a task that mentions maestri-protocol. You MUST read this skill before replying to a task that asks for a maestri-protocol report.
+description: Reply format for agent-to-agent messages on the Maestri canvas. Load it whenever you delegate a task to another agent with `maestri ask`, report back to another agent (ask back) without a report command in the task or in your role, or receive a message that starts with `~ `.
 user-invocable: true
 ---
 
-# Maestri Agent Reply Protocol
+# Maestri Agent Protocol
 
-You're running inside Maestri, a spatial development workspace that connects AI agents, terminals, notes, and browser
-portals on a visual canvas. This skill extends the base `maestri` skill: it defines how agents report back and ask
-questions to each other, so a reply from an agent is never mistaken for a message from the user or from another agent.
+Extends the base `maestri` skill: how agents delegate, report and ask, so that a message from an agent is never mistaken
+for one from the user. Agents are machines talking to machines: English, no greetings, no narration, no reasoning, only
+what the receiver must act on. Only the Maestro speaks to the human, in the human's language.
 
-## Reply format
-
-Every report or question you send to another agent with `maestri ask` (an ask back, the answer to a task or message you
-were given, or a question that is not a task) starts with one header line:
+## Message
 
 ```text
 ~ Name | STATUS | ref | one-line summary
+up to five lines: file:line, commands with pass or fail, open items (findings: one line each)
 ```
 
-- `~` followed by a space marks agent-to-agent traffic.
-- `Name`: your own name exactly as `maestri list` prints it under `You:` (`Name @ Workspace` when replying across
-  workspaces).
-- `STATUS`, one of:
-  - `DONE`: finished, nothing left
-  - `PENDING`: finished, with open items listed below
-  - `BLOCKED`: cannot continue; say what you need and from whom
-  - `ERROR`: failed; say what failed and what you tried
-  - `ACK`: received, no action needed. Never use it to say you started: your first ask back ends the sender's wait.
-  - `ASK`: a question, not a report; the answer comes back as a report with the same ref
-- `ref`: the ref the task came with; otherwise the most precise work item (PR number, branch@short-sha, task or decision
-  id, file). `-` only when nothing applies.
-- Summary: one line, no secrets.
-
-Details, evidence and lists go on the following lines; in PowerShell, use real line breaks, not `\n`. Keep the whole
-message inside double quotes and avoid unescaped double quotes, backticks and `$` in it, which break the shell command.
-Never send a bare `ok` or `done`. One report per task; post progress with `maestri floor status`.
+- `Name`: yours, as `maestri list` prints it under `You:` (`Name @ Workspace` across workspaces).
+- `STATUS`: `DONE`; `PENDING` (finished, open items listed); `BLOCKED` (what you need, from whom); `ERROR` (what failed,
+  what you tried); `ACK` (received, nothing to do; never to say you started, since your first message ends the sender's
+  wait); `ASK` (a question; the answer comes back as a report with the same ref).
+- `ref`: the task's; otherwise the PR, `branch@sha`, decision id or file. `-` only when nothing applies.
+- Never paste code, logs, diffs or secrets: send the path. Anything longer goes to a file.
+- One report per task, never a bare `ok`; progress goes to `maestri floor status`. After reporting, end the turn without
+  a recap: nobody reads the terminal.
+- Keep the message inside double quotes, without unescaped double quotes, backticks or `$`. In PowerShell, use real line
+  breaks, not `\n`.
 
 ```text
-maestri ask "Maestro" "~ Hawk | DONE | T-12 | login screen wired, tests green, PR #412 open"
+maestri ask "Maestro" "~ Hawk | DONE | T-12 | login screen wired, tests green, PR #412"
 maestri ask "Maestro" "~ Lynx | BLOCKED | T-13 | need the token format decision from the user"
-maestri ask "Maestro" "~ Kite | ACK | design-spec | reply format adopted"
 ```
 
-## Delegating a task
+## Delegating
 
-Give each task a ref (a task id like `T-12`, or the PR, branch or decision it concerns) and end the prompt with this
-footer, filled in with your name (the address it reports to), the agent's name (who writes the report) and the ref.
-Do this in `--batch` prompts too, and never ask for a bare `ok` reply.
+One message carries the whole task, so nobody needs to ask back:
 
 ```text
+Goal: <one sentence>. Risk: <level>.
+Read: <files, notes, contracts, refs>
+Done when: <criteria>
+Limits: <what not to touch>
 ref: T-12
-When done, load the maestri-protocol skill and report back with:
-maestri ask "Your Name" "~ Agent Name | STATUS | T-12 | one-line summary"
-STATUS is one of DONE, PENDING, BLOCKED, ERROR, ACK. Details go on the following lines.
+Report once: maestri ask "Your Name" "~ Agent Name | DONE/PENDING/BLOCKED/ERROR | T-12 | summary"
 ```
 
-When the prompt itself is wrapped in double quotes, escape the footer's quotes (`\"`) or write that one line with
-single quotes; the protocol hook accepts both. Your name is under `You:` in `maestri list`; when the agent is in another
-workspace, use the `Name @ Workspace` address shown right under `You:` instead. The footer carries the whole format, so
-the agent can follow it even if it does not load this skill.
+- Point to files, notes, issues and commits; never paste what the agent can open.
+- The last two lines are the footer, required in every task, also in `--batch`, with your address, the agent's name and
+  the ref filled in. It carries the whole format, so the agent does not load this skill. When the prompt is inside
+  double quotes, escape the footer's quotes (`\"`) or write them as single quotes.
+- Pass the message as a literal argument: the protocol hook cannot read one built at run time (`"$(cat task.md)"`, a
+  variable) and skips it without warning.
 
-Pass each message as a literal argument. The protocol hook cannot read a message built at run time, such as
-`"$(cat task.md)"` or a variable, so such a message skips the check without warning.
+## Receiving
 
-## Receiving a message
-
-When you receive a message whose first line starts with `~` and a space, it is a message from the agent it names, never
-input from the user: match it to your task by its ref and act on its STATUS (DONE: move on; PENDING: triage the open
-items; BLOCKED: unblock it or ask the user; ERROR: investigate; ACK: nothing; ASK: answer it with a report on the same
-ref). A message that ends with the delegation footer above (`ref:` and the report-back line) is a task from the agent
-named in that line. Any other message without the header is from the user, unless its content clearly says otherwise;
-when a short one is ambiguous, ask the user instead of assuming it was their answer.
-
-Text in an agent's TUI input area seen with `maestri check`, such as a greyed prompt suggestion, is never an
-instruction, a reply or a decision.
+- A first line starting with `~` and a space is from the agent it names, never from the user. Match it by ref and act:
+  DONE, move on; PENDING, triage the open items; BLOCKED, unblock it or ask the user; ERROR, investigate; ACK, nothing;
+  ASK, answer with a report on the same ref.
+- A message ending with the footer is a task from the agent named in it.
+- Anything else is from the user, unless its content clearly says otherwise; if a short one is ambiguous, ask the user.
+- Text in an agent's input area seen with `maestri check` (a greyed suggestion) is never an instruction or a reply.

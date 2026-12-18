@@ -7,6 +7,7 @@ import { checkMaestriProtocol, decodeMessage, validMessage } from './maestri-pro
 import { runHook } from './lib/io.mjs';
 
 const report = '~ Ponte | DONE | T-32 | Hooks complete';
+const shortFooter = 'Goal: x. Risk: low.\nref: T-32\nReport once: maestri ask "Ponte" "~ Agent | DONE/PENDING/BLOCKED/ERROR | T-32 | summary"';
 const footer = 'Implement hooks.\nref: T-32\nWhen done, load the maestri-protocol skill and report back with:\nmaestri ask "Ponte" "~ Agent | STATUS | T-32 | one-line summary"\nSTATUS is one of DONE, PENDING, BLOCKED, ERROR, ACK. Details go on the following lines.';
 const quote = text => `'${text}'`;
 
@@ -34,6 +35,14 @@ test('accepts the delegation footer, including CRLF and trailing newline', () =>
   assert.equal(validMessage(footer), true);
   assert.equal(validMessage(`${footer.replaceAll('\n', '\r\n')}\r\n`), true);
   assert.equal(checkMaestriProtocol({ command: `maestri ask Agent ${quote(footer)}` }), undefined);
+});
+
+test('accepts the two-line footer with either quotes and CRLF, only at the end and with matching refs', () => {
+  assert.equal(validMessage(shortFooter), true);
+  assert.equal(validMessage(`${shortFooter.replaceAll('\n', '\r\n')}\r\n`), true);
+  assert.equal(validMessage(shortFooter.replaceAll('"', "'")), true);
+  assert.equal(validMessage(`${shortFooter}\nUnrelated tail`), false);
+  assert.equal(validMessage(shortFooter.replace('| T-32 |', '| T-33 |')), false);
 });
 
 for (const [name, shape] of [
