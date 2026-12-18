@@ -5,6 +5,8 @@ Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https
 
 ## [Unreleased]
 
+## [2.1.1] - 2026-12-18
+
 ### Fixed
 
 - Installer: a Claude Code plugin installed both in the user scope and in a project was read as missing from the user
