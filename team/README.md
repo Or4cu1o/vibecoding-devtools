@@ -73,9 +73,10 @@ Run on the machine where the agent CLIs run, from a Maestri terminal in Maestro 
 computer (see [Maestri on a remote machine](../docs/maestri-remote.md)).
 
 ```bash
-npx vibecoding-devtools team --dry-run      # preview the maestri commands
-npx vibecoding-devtools team --roles-only   # create or update the global roles
-npx vibecoding-devtools team                # also preset, agents, ropes, notes, portal and partitura
+npx vibecoding-devtools team --dry-run             # preview the maestri commands
+npx vibecoding-devtools team --roles-only          # create or update the global roles
+npx vibecoding-devtools team --only Forja,Crivo   # only these agents, no partitura
+npx vibecoding-devtools team                       # also preset, agents, ropes, notes, portal and partitura
 ```
 
 `team/team.json` is the manifest the command reads. Before running any `maestri` command, also with `--dry-run`, it
@@ -93,6 +94,10 @@ in `~/.vibecoding-devtools/state.json`), stops the run with the others still lis
 the account has with `--model <Agent>=<model id>` (repeatable), or add `--skip-missing` to recruit the rest of the
 team without it; the partitura is then not saved, since the team is incomplete. A CLI that was not chosen cannot be
 brought back with `--model`: run the kit install again with it in `--clis`.
+
+`--only <Agent>,<Agent>` recruits just those agents, from the installed roles and this manifest, and wires them to you
+and to whoever of the team is on the canvas. It checks only what they need and neither saves nor needs a partitura: this
+is how Regente brings in each specialist when its first task is ready.
 
 `--roles-only` launches nothing and needs only `maestri`. Then, before changing anything, it stops on conflicts: a role
 with other text, a preset with another command or Maestro setting, an agent settings file with other content (each
@@ -128,7 +133,8 @@ After an install, as the Maestro (Regente) or the installer:
 
 ## Use in a project
 
-Insert the partitura into the project's workspace, from the Maestri palette or as a Maestro:
+Start Regente with the `Team Maestro` preset and role, and let it recruit with `team --only` what the work needs. To
+place the whole team at once instead, insert the partitura, from the Maestri palette or as a Maestro:
 
 ```bash
 maestri partitura insert "vibecoding-devtools"

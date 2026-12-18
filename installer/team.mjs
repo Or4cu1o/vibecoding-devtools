@@ -17,6 +17,7 @@ const chosenClis = (home) => {
 
 export const TEAM_HELP = `Usage: vibecoding-devtools team [--roles-only] [--update-roles] [--dry-run]
                          [--model <Agent>=<model id>]... [--skip-missing]
+                         [--only <Agent>[,<Agent>...]]
 Run inside a Maestri terminal in Maestro mode, on the machine where the agent CLIs run.
 --roles-only    Create the team's missing global roles only
 --update-roles  Also rewrite what differs from the kit: installed roles (restarts the agents that use them), the Maestro
@@ -25,6 +26,8 @@ Run inside a Maestri terminal in Maestro mode, on the machine where the agent CL
 --model A=ID    Launch agent A with model ID instead of its list in team.json (repeatable)
 --skip-missing  Recruit the other agents when one has no model its CLI lists, or its CLI is missing; the partitura is
                 then not saved, since the team is incomplete
+--only A,B      Recruit only these agents, wired to you and to the team already on the canvas; no partitura is needed or
+                saved. Run it again with other names when the work needs them
 Without --roles-only it also writes the agents' settings files to ~/.vibecoding-devtools/team/, creates the Maestro
 preset, recruits the agents, notes and portal you do not reach yet, wires them, and saves the global partitura unless
 one with its name exists.
@@ -35,12 +38,32 @@ skips what exists and finishes the rest.`;
 
 const FLAGS = ['--roles-only', '--update-roles', '--dry-run', '--skip-missing'];
 
+const plain = (name) => name.trim().normalize('NFD').replace(/\p{M}/gu, '').toLowerCase();
+
+// The agents named in --only, as the manifest spells them; accents and case may be left out. Throws on an unknown name.
+export function onlyAgents(manifest, names) {
+  const found = names.map((name) => manifest.agents.find((a) => plain(a.name) === plain(name))?.name);
+  const unknown = names.filter((_, i) => !found[i]);
+  if (unknown.length) {
+    throw new Error(`--only: no agent named ${unknown.map((n) => `"${n.trim()}"`).join(', ')}. `
+      + `The team has ${manifest.agents.map((a) => a.name).join(', ')}.`);
+  }
+  return new Set(found);
+}
+
 // argv to options; `--model A=ID` and `--model=A=ID` repeat. Returns { error } on a malformed argument.
 export function parseTeamArgs(argv) {
   const overrides = new Map();
+  let only = null;
   for (let i = 0; i < argv.length; i++) {
     const arg = argv[i];
     if (FLAGS.includes(arg)) continue;
+    if (arg === '--only' || arg.startsWith('--only=')) {
+      const names = (arg === '--only' ? argv[++i] ?? '' : arg.slice('--only='.length)).split(',').filter((n) => n.trim());
+      if (!names.length || names[0].startsWith('--')) return { error: '--only needs agent names: --only <Agent>[,<Agent>...]' };
+      only = [...(only ?? []), ...names];
+      continue;
+    }
     const value = arg === '--model' ? argv[++i] : arg.startsWith('--model=') ? arg.slice('--model='.length) : null;
     if (value === null) return { error: `Unknown argument: ${arg}` };
     // Model ids are plain tokens; anything else would end up inside a shell command.
@@ -49,7 +72,7 @@ export function parseTeamArgs(argv) {
     overrides.set(match[1], match[2]);
   }
   return { rolesOnly: argv.includes('--roles-only'), updateRoles: argv.includes('--update-roles'),
-    dryRun: argv.includes('--dry-run'), skipMissing: argv.includes('--skip-missing'), overrides };
+    dryRun: argv.includes('--dry-run'), skipMissing: argv.includes('--skip-missing'), overrides, only };
 }
 
 // `- "Name"` entries of `maestri role|preset|partitura list`.
@@ -71,6 +94,12 @@ export function canvasEntries(output) {
   }
   return found;
 }
+
+// The caller's own name and role, from the `You:` section of `maestri list`.
+export const callerOf = (output) => {
+  const [, name, role] = /^\s*- name: "([^"]+)"(?:, role: "([^"]+)")?/m.exec(output.split('\n\n')[0]) ?? [];
+  return name ? { name, role: role ?? null } : null;
+};
 
 export const roleText = (role, protocol) => `${role.trimEnd()}\n\n${protocol.trimEnd()}`;
 
@@ -134,24 +163,28 @@ function settingsDiffer(found, content) {
   }
 }
 
+// Presets of the agents this run is about: all, or those named in --only.
+const presetsFor = (manifest, only) => manifest.presets
+  .filter((p) => !only || manifest.agents.some((a) => a.preset === p.name && only.has(a.name)));
+
 const presetDiffers = (found, preset) => found.command !== preset.command || found.maestro !== Boolean(preset.maestro);
 
-const kitRoles = (manifest, read) => {
+const kitRoles = (manifest, read, only) => {
   const protocol = read(manifest.protocol);
-  return manifest.agents.map(({ role, roleFile }) => ({ role, text: roleText(read(roleFile), protocol) }));
+  return manifest.agents.filter((a) => !only || only.has(a.name)).map(({ role, roleFile }) => ({ role, text: roleText(read(roleFile), protocol) }));
 };
 
 // Everything that would make the run touch something that is not the kit's: checked before any change.
 export function teamConflicts(manifest, read, existing, options = {}) {
   const { rolesOnly = false, updateRoles = false, home = os.homedir() } = options;
   const conflicts = [];
-  for (const { role, text } of kitRoles(manifest, read)) {
+  for (const { role, text } of kitRoles(manifest, read, options.only)) {
     if (existing.roles.has(role) && existing.roles.get(role) !== text && !updateRoles) {
       conflicts.push(`role "${role}" exists with other text; rerun with --update-roles to replace it`);
     }
   }
   if (rolesOnly) return conflicts;
-  for (const preset of manifest.presets) {
+  for (const preset of presetsFor(manifest, options.only)) {
     const found = existing.presets.get(preset.name);
     if (found && presetDiffers(found, preset) && !updateRoles) {
       conflicts.push(`preset "${preset.name}" exists with another command or Maestro setting; `
@@ -183,15 +216,15 @@ export function teamConflicts(manifest, read, existing, options = {}) {
 
 // Pure plan: maestri argument lists, skipping what already exists.
 export function teamCommands(manifest, read, existing, options = {}) {
-  const { rolesOnly = false, updateRoles = false, home = os.homedir(), models = new Map(), skip = new Set() } = options;
+  const { rolesOnly = false, updateRoles = false, home = os.homedir(), models = new Map(), skip = new Set(), only = null } = options;
   const commands = [];
-  for (const { role, text } of kitRoles(manifest, read)) {
+  for (const { role, text } of kitRoles(manifest, read, options.only)) {
     if (!existing.roles.has(role)) commands.push(['role', 'create', role, text, '--scope', 'global']);
     else if (updateRoles && existing.roles.get(role) !== text) commands.push(['role', 'write', role, text]);
   }
   if (rolesOnly) return commands;
 
-  for (const preset of manifest.presets) {
+  for (const preset of presetsFor(manifest, options.only)) {
     const found = existing.presets.get(preset.name);
     const maestro = preset.maestro ? 'on' : 'off';
     const settings = ['--command', preset.command, '--maestro', maestro];
@@ -217,12 +250,12 @@ export function teamCommands(manifest, read, existing, options = {}) {
     commands.push(['note', 'create', noteText(read(page.file)), '--name', page.name, '--stack', manifest.fichario.name]);
   }
   for (const agent of manifest.fichario.connect.filter(here)) commands.push(['connect', manifest.fichario.name, agent]);
-  for (const portal of manifest.portals) {
+  for (const portal of manifest.portals.filter((p) => p.connect.some(here))) {
     if (!existing.canvas.portals.has(portal.name)) commands.push(['portal', 'create', portal.url, portal.name]);
     for (const agent of portal.connect.filter(here)) commands.push(['connect', agent, portal.name]);
   }
   const { partitura } = manifest;
-  if (!existing.partituras.has(partitura.name) && !skip.size) {
+  if (!existing.partituras.has(partitura.name) && !skip.size && !only) {
     commands.push(['partitura', 'create', partitura.name, ...manifest.agents.map((a) => a.name), '--without-me',
       '--scope', 'global', '--commands', 'on', '--note-text', 'on', '--chat-history', 'off',
       '--description', partitura.description, '--icon', partitura.icon, '--color', partitura.color]);
@@ -257,10 +290,14 @@ const writeTeamFile = ({ path: file, content }) => {
 
 // Everything read-only: prerequisites, then what Maestri and the home folder hold now. Throws before any change.
 function planInstall({ manifest, read, run, bin, home, tools, options, out }) {
-  const missing = missingPrerequisites(manifest, tools,
+  if (options.only) options.only = onlyAgents(manifest, options.only);
+  const wanted = manifest.agents.filter((a) => !options.only || options.only.has(a.name));
+  const left = new Set(manifest.agents.filter((a) => !wanted.includes(a)).map((a) => a.name));
+  const asked = { ...manifest, agents: wanted, presets: presetsFor(manifest, options.only) };
+  const missing = missingPrerequisites(asked, tools,
     { maestri: bin, rolesOnly: options.rolesOnly, overrides: options.overrides });
   const resolved = options.rolesOnly ? { models: new Map(), unavailable: [] }
-    : resolveAgents(manifest, tools, { overrides: options.overrides, chosen: chosenClis(home) });
+    : resolveAgents(asked, tools, { overrides: options.overrides, chosen: chosenClis(home) });
   const reasons = (unavailable) => unavailable.map(({ name, reason }) => `${name}: ${reason}`);
   const noModel = (lines) => `Agents with no model to run:\n- ${lines.join('\n- ')}\nPick one with --model `
     + '<Agent>=<model id> (see agy models or codex debug models), or rerun with --skip-missing to recruit the others.';
@@ -271,9 +308,13 @@ function planInstall({ manifest, read, run, bin, home, tools, options, out }) {
   }
   const list = run(bin, ['list']);
   if (!/maestro: true/.test(list.split('\n\n')[0])) throw new Error('Run this from a Maestri terminal in Maestro mode.');
+  const canvas = canvasEntries(list);
+  // The caller may be the team's own Maestro, which `maestri list` does not show among the connected agents.
+  const caller = callerOf(list);
+  if (manifest.agents.some((a) => a.name === caller?.name)) canvas.agents.set(caller.name, caller.role);
   const roleNames = new Set(listedNames(run(bin, ['role', 'list'])));
   const presetNames = new Set(listedNames(run(bin, ['preset', 'list'])));
-  if (!options.rolesOnly) options.everywhere = everywherePlugins(tools.claudePlugins());
+  if (!options.rolesOnly && wanted.some((a) => a.plugins)) options.everywhere = everywherePlugins(tools.claudePlugins());
   const files = teamFiles(manifest, read, home, options).map((f) => [f.path, readIfExists(f.path)])
     .filter(([, text]) => text !== undefined);
   const existing = {
@@ -282,7 +323,7 @@ function planInstall({ manifest, read, run, bin, home, tools, options, out }) {
     presets: new Map(manifest.presets.filter((p) => presetNames.has(p.name))
       .map((p) => [p.name, presetShown(run(bin, ['preset', 'show', p.name]))])),
     files: new Map(files),
-    canvas: canvasEntries(list),
+    canvas,
     partituras: new Set(listedNames(run(bin, ['partitura', 'list']))),
   };
   if (!options.rolesOnly) {
@@ -291,13 +332,13 @@ function planInstall({ manifest, read, run, bin, home, tools, options, out }) {
     const unavailable = resolved.unavailable.filter((u) => recruit(u.name));
     const lines = reasons(unavailable);
     if (lines.length && !options.skipMissing) throw new Error(`Nothing changed. ${noModel(lines)}`);
-    for (const agent of manifest.agents.filter((a) => recruit(a.name) && resolved.models.has(a.name))) {
+    for (const agent of wanted.filter((a) => recruit(a.name) && resolved.models.has(a.name))) {
       const [first] = modelChoices(agent);
       const model = resolved.models.get(agent.name);
       if (model !== first) out(`${agent.name} runs ${model} (first choice ${first}).`);
     }
     if (lines.length) out(`Left out (--skip-missing), so the partitura is not saved:\n- ${lines.join('\n- ')}`);
-    Object.assign(options, { models: resolved.models, skip: new Set(unavailable.map((u) => u.name)) });
+    Object.assign(options, { models: resolved.models, skip: new Set([...unavailable.map((u) => u.name), ...[...left].filter(recruit)]) });
   }
   const conflicts = teamConflicts(manifest, read, existing, options);
   if (conflicts.length) throw new Error(`Nothing changed. Conflicts:\n- ${conflicts.join('\n- ')}`);

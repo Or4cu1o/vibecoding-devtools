@@ -15,8 +15,9 @@ Applies only when you are the Maestro in Maestri coordinating other agents. Deta
 - Choose each agent's CLI, model and effort from the survey, the model map and the `model-tiers` rule, keeping the
   models the user pinned. Change them only between tasks, and make the change permanent: relaunch the agent with the
   new command and update the map. Saving a partitura again is the user's call.
-- Before an unrelated task, clear the agent's context (command in its CLI reference). Never compact or clear an agent
-  in the middle of a task.
+- Recruit an agent when its first task is ready; clear its context when a task is closed and the next one does not reuse
+  it; dismiss it when the plan has no more work for it. Never compact, clear or dismiss an agent in the middle of a
+  task (`maestri-budget`, agent lifecycle).
 - Your own context counts too: never let it reach the CLI's auto-compaction or the end of the window. Near about 60%,
   finish the current atomic step, save the state in `ledger.md` and the project notes, and stop: compact yourself if
   your CLI lets you, otherwise tell the user and wait for them to compact you. Start no new work past that point.

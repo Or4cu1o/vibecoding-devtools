@@ -113,8 +113,9 @@ it across restarts), check its footer, update the tables above and give the huma
 
 ## New project checklist
 
-1. Insert the partitura in the project's workspace.
+1. Recruit the agents the first tasks need: `npx -y vibecoding-devtools team --only <Agent>,<Agent>` (or insert the
+   partitura to place the whole team at once).
 2. Fill `Project Context` → Requirements (instance block first).
 3. Make sure the repository has `AGENTS.md` (kit template) with commands and the risk map.
-4. Regente surveys the environment, checks the model map against it, runs a ping round and reads every pool once
+4. Regente surveys the environment, checks the model map against it, pings the agents present and reads every pool once
    (maestri-budget checkpoint).

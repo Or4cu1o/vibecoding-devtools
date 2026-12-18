@@ -219,6 +219,35 @@ test('an agent left out with --skip-missing gets no settings file', async (t) =>
   assert.equal(fs.existsSync(settings), false);
 });
 
+test('--only recruits the named agents for the calling Maestro, without the rest, an unused portal or a partitura', async (t) => {
+  const maestri = fakeMaestri();
+  const { run } = maestri;
+  maestri.run = (bin, args) => {
+    const output = run(bin, args);
+    return args[0] === 'list' ? output.replace('"Me", role: "Maestro"', '"Regente", role: "Team Maestro"') : output;
+  };
+  const tools = okTools({ onPath: (bin) => bin !== 'codex' });
+  const { team, log, settings } = session(t, { maestri, tools });
+  assert.equal(await team('--only', 'forja,Crivo'), 0, log.err.join('\n'));
+  assert.deepEqual([...maestri.agents.keys()], ['Forja', 'Crivo']);
+  assert.ok(maestri.ropes.has('Crivo|Forja') && maestri.ropes.has('Forja|Regente'));
+  assert.equal(maestri.portals.size + maestri.partituras.size + maestri.presets.size, 0);
+  assert.ok(fs.existsSync(path.join(path.dirname(settings), 'code-reviewer.json')));
+  assert.equal(fs.existsSync(settings), false);
+
+  assert.equal(await team('--only=Bussola'), 0, log.err.join('\n'));
+  assert.deepEqual([...maestri.agents.keys()], ['Forja', 'Crivo', 'Bússola']);
+  assert.equal(new Set(maestri.created).size, maestri.created.length, 'nothing is created twice');
+});
+
+test('--only with an unknown or missing name changes nothing', async (t) => {
+  const { team, log, maestri } = session(t);
+  assert.equal(await team('--only', 'Forja,Nobody'), 1);
+  assert.match(log.err.join('\n'), /--only: no agent named "Nobody"\. The team has Regente, /);
+  assert.equal(await team('--only'), 2);
+  assert.deepEqual(maestri.mutations(), []);
+});
+
 test('--roles-only writes no settings file and needs no agent CLI', async (t) => {
   const { maestri, team, home } = session(t, { tools: okTools({ onPath: (bin) => bin === 'maestri' }) });
   assert.equal(await team('--roles-only'), 0);

@@ -5,32 +5,24 @@ description: Pace the context and quota of the agents on the Maestri canvas, so 
 
 # Context and Quota Budget
 
-You're the Maestro on a Maestri canvas. The agents may run different CLIs on different accounts, and each account has
-its own quota pools, windows and prices. Pace them: a pool that runs out early stops the work, and quota left when a
-pool resets is lost. The goal is every pool close to empty at its reset, with no stop before it.
-
-You pace by **choosing who gets each task** and **which model each agent runs** (section 4). Reading quota and
-context costs tokens too, so you read them only at checkpoints and decide from your ledger in between. How to open
-each screen is in the `maestri-agent-cli` references.
+You're the Maestro on a Maestri canvas. The agents run different CLIs on different accounts, each with its own quota
+pools. A pool that runs out early stops the work; quota left at its reset is lost. Aim for every pool close to empty at
+its reset, with no stop before it. You pace by choosing **who gets each task**, **which model and effort each agent
+runs**, and **what each agent loads and keeps in context**. Reading quota costs tokens too: read at checkpoints, decide
+from your ledger in between. How to open each screen is in the `maestri-agent-cli` references.
 
 ## 0. Environment
 
-Know what you work with before you assign a model. Survey at the start of a session, and again when a CLI's version,
-an account's plan or a model list changes. Between surveys, decide from the ledger.
+Survey at the start of a session, and when a CLI version, a plan or a model list changes:
 
-1. **CLIs:** which agent CLIs are installed, and their versions (`claude --version`, `codex --version`,
-   `agy --version`). A missing command means that CLI is not available.
-2. **Plans:** the account and plan behind each CLI, read with the command in its `maestri-agent-cli` reference. The
-   plan sets which models you can use and roughly how much quota you get. No vendor publishes quota sizes: compare
-   plans by the pace you measure (section 3), never by price.
-3. **Models:** the models each account offers, from the list command in each reference (Claude Code has none: its
-   `--model` aliases name the latest models). Only a new version or family counts as a change; older and hidden
-   models in the list do not.
+1. **CLIs** installed and their versions (`claude --version`, `codex --version`, `agy --version`).
+2. **Plans**, read as each `maestri-agent-cli` reference says. No vendor publishes quota sizes: compare plans by the
+   pace you measure (section 3), never by price.
+3. **Models** each account offers (Claude Code has no list: its `--model` aliases name the latest). Only a new version
+   or family counts as a change.
 4. **Quotas:** every pool, as in section 2.
-5. **Paid overage:** whether paid credits are already on (Antigravity `/credits`, Claude Code `/usage-credits`). If
-   they are, tell the user once: a pool that runs out then keeps going on money.
-
-Write the result to an `## Environment` section of the ledger:
+5. **Paid overage** already on (Antigravity `/credits`, Claude Code `/usage-credits`): tell the user once, since a pool
+   that runs out then keeps going on money.
 
 ```markdown
 ## Environment
@@ -40,26 +32,23 @@ Write the result to an `## Environment` section of the ledger:
 | Antigravity | 1.5.10 | Google AI Ultra | Carbon, Argon, Hydrogen, Orchestrator, Flash 3.8 | Mon 10:12 |
 ```
 
-**The model map.** The team's map (the `Team Roster` note, or the project's configuration) lists, per agent, the model
-to use on each CLI with its alternatives, the benchmarks behind it and the date it was reviewed. Use it as it is.
-Review it, with the method in [model-evaluation.md](references/model-evaluation.md), only when the survey shows a model
-the map does not list, a listed model is gone, a plan changed, or the review is more than about three months old.
-Never research benchmarks just to start a session.
+**The model map** (the `Team Roster` note, or the project's configuration) lists per agent the model for each CLI, the
+alternatives and the review date. Use it as it is. Review it with
+[model-evaluation.md](references/model-evaluation.md) only when the survey shows a model it does not list, a listed
+model is gone, a plan changed, or the review is more than about three months old.
 
 ## 1. Checkpoints
 
-Read at these moments only, never on a timer and never while the agent you would read is working:
+Never on a timer, and never while the agent you would read is working:
 
-- **Start of a session**, or your first delegation: every pool and every agent.
-- **A large task finished**: the agent reported DONE or PENDING on a task that took many turns or more than about half
-  an hour. Read that agent's pool and context.
-- **Before handing out a large task**: choose the agent from the ledger. Read again only if that pool's row is more than
-  a few hours old.
-- **A limit warning**, an error about quota, or an agent that slows down: read that pool.
+- **Start of a session:** every pool and every agent.
+- **A large task finished** (many turns, or over half an hour): that agent's pool and context.
+- **Before a large task:** the pool's row, read again only if it is more than a few hours old.
+- **A limit warning**, a quota error or an agent that slows down: that pool.
 
 ## 2. Ledger
 
-Add a `## Pools` section to the `ledger.md` that `maestri-agent-cli` keeps in your session directory:
+Add to the `ledger.md` that `maestri-agent-cli` keeps:
 
 ```markdown
 ## Pools
@@ -67,114 +56,93 @@ Add a `## Pools` section to the `ledger.md` that `maestri-agent-cli` keeps in yo
 | Pool | Agents | Window | Left | Resets at | Read at |
 |---|---|---|---|---|---|
 | Antigravity / Gemini | Lynx | week | 82% | Sat 14:00 | Mon 10:12 |
-| Antigravity / Gemini | Lynx | 5 h | 60% | Mon 13:40 | Mon 10:12 |
 | Claude Code / Default | Hawk | week | 55% | Thu 09:00 | Mon 10:12 |
 ```
 
-- One row per pool and window, scarce pools included (a model with its own small quota). **Pool** names the CLI, the
-  account and the group: two accounts of the same CLI are two pools.
-- **Left** is the percent remaining. Claude Code shows percent used: write `100 - used`.
-- Write **Resets at** and **Read at** as date and time: `Refreshes in 98h 45m` read at Mon 10:12 resets Fri 13:00.
-- **Your own pool:** you spend quota too, and you cannot open your own CLI's panels through `maestri`. If an agent runs
-  on your account, its reading covers you; otherwise ask the user for your numbers at a full checkpoint.
+- One row per pool and window. **Pool** names the CLI, the account and the group: two accounts are two pools.
+- **Left** is the percent remaining (Claude Code shows percent used: write `100 - used`). Write times as date and time.
+- You spend quota too. An agent on your account covers you with its reading; otherwise ask the user at a full
+  checkpoint.
 
 ## 3. Pace and delegation
 
-For each pool, at a checkpoint:
+`elapsed` = 100 × time gone / window length; `used` = 100 - left; `pace` = used / elapsed. With an unknown window, or a
+reading from before the last reset, do not compute: read again at the next checkpoint.
 
-- `elapsed` = 100 × time already gone / window length, from the reset time (a percent, like `used`).
-- `used` = 100 - left.
-- `pace` = used / elapsed. Above 1.0, the pool runs out before it resets.
-- Unknown window length or reset time, or a reading taken before the pool's last reset: do not compute; read the pool
-  again at the next checkpoint.
+| Pace | Do |
+|---|---|
+| below 0.85 | quota will be left over: send it more work |
+| 0.85 to 1.0 | keep going |
+| above 1.0 | runs out before the reset: new work goes to other pools |
+| above 1.3 | only essential work; tell the user if routing cannot fix it |
 
-| Pace | Meaning | Do |
-|---|---|---|
-| below 0.85 | quota will be left over | send more work to the agents on this pool |
-| 0.85 to 1.0 | on track | keep going |
-| above 1.0 | runs out before reset | send new work to agents on other pools |
-| above 1.3 | runs out well before reset | only essential work here; tell the user if routing cannot fix it |
+Skip the pace while less than 15% of the window has gone. With two windows (five hours and week), decide by the worse.
 
-- While less than 15% of a window has gone, skip the pace and keep the previous decision; a pool already spent or too
-  low for the next task still counts.
-- A pool with two windows (five hours and week) is limited by the tighter one: decide by the worse of the two.
+- **Roles come first.** An agent with a dedicated function does that function: never take its task away to save quota.
+- **Volume goes to the largest pool.** Implementation, tests and exploration run by default on the CLI whose plan lasts
+  longest at the measured pace; keep the Maestro's pool for coordination, security and design.
+- **Pace splits the rest** of what more than one agent could do, matched to the model: mechanical work to lighter
+  models, deep reasoning to the strongest. Short, focused tasks last longest.
+- **Verify work from lighter models, always**, in proportion and without redoing it: read the file, rerun the count,
+  read the diff, or have a main agent review the code. Only then report it.
+- **Scarce pools** (a small weekly quota for one model): reserve them for the tasks that need that model.
+- **A short window nearly spent:** other pools until it refreshes, without changing the weekly plan.
+- **Last day of a cycle:** pull forward approved backlog into a pool that will reset with quota left. Never invent work.
 
-- **Roles come first.** Who does what is set by the agents' role prompts and by your own instructions. An agent with a
-  dedicated function does that function: never take a task from its owner to save quota.
-- **Everyone works.** The main agents carry the main work; an agent declared as a helper on a lighter model takes the
-  simple, repetitive tasks to relieve them. It supports them and never replaces them: overload it and its pool runs out
-  early. An idle agent with quota left is quota lost.
-- **Pace splits the rest.** Work that more than one agent could do goes to the one whose pool is furthest below pace,
-  matching the task to the agent's model: mechanical work (docs, renames, formatting, triage) to lighter models, deep
-  reasoning (architecture, hard debugging, costly-to-get-wrong planning) to the strongest. Smaller quotas end up with
-  less work, larger ones with more. Short, focused tasks last longest: quota is spent in proportion to token cost.
-- **Verify work from lighter models, always.** A result from an agent on a lighter model (such as Gemini Flash on
-  Antigravity) is a claim until you check it, even when it reports DONE. Check it in proportion to the task, without
-  redoing it: read the file it wrote, rerun the count or command, read the diff and run the tests, or send code to a
-  main agent for review. Report it to the user only after that. Keep development work off lighter models when you can.
-- **Scarce pools** (a small weekly-only quota for one model): enough for only a few large tasks a week.
-  Reserve them for the tasks that truly need that model and plan those tasks for the week.
-- **Short windows** (five hours): when one is nearly spent, send work to agents on other pools until it refreshes. Do
-  not change the weekly plan because of it.
-- **Last day of a cycle:** a pool that will reset with quota left takes work pulled forward from the backlog the user
-  already approved. Never invent work just to spend quota.
+## 4. Models, effort and load
 
-## 4. Choosing and switching models
+You choose; the user pins the exceptions.
 
-You choose each agent's CLI, model and effort; the user pins the exceptions. For every agent:
-
-- **Start from the map.** Take the map's model for the agent on the CLIs and plans the survey found; when it is not
-  available, take the map's next alternative. Stay within the `model-tiers` rule: money, authentication and security
-  never run on the fast tier.
+- **Start from the map:** its model on the CLIs the survey found, else its next alternative, within the `model-tiers`
+  rule (money, authentication and security never on the fast tier).
 - **Effort follows the task.** The map gives each agent the lowest effort that does its usual work. Raise it for one
   hard task (a design costly to get wrong, a fix that failed once), then go back. High effort all the time belongs only
   to the Maestro, whose mistakes multiply.
 - **Load only what the work needs.** Each plugin, MCP server and skill an agent carries is paid for on every turn.
   Agents start lean: each CLI reference has the flags under **Lean launch**. When a project needs more, give it to the
   agent that uses it: copy its settings file to one named for the project, turn on that plugin (or pass
-  `--mcp-config` with that server) and relaunch it with the new path. Adding a plugin or server that is already
-  installed is yours; installing one needs the user.
-- **Pinned stays pinned.** A model or CLI the user pinned (for example, the Maestro on Claude Code) changes only at the
-  user's request. Mark it `pinned: <what>` in the ledger.
-- **Accounts:** moving an agent to another CLI on an account the survey listed is part of the map. A second account
-  of the same CLI, an account the survey did not list, or a plan change needs the user (section 6).
-- **Balance by pace.** When a pool stays above 1.0 for two checkpoints, move one agent at a time, starting with the
-  one doing the most work, to its next choice in the map, on an account the survey listed, and only when that choice
-  is in a pool below pace (another model in the same pool changes nothing). Read the destination pool again before
-  the move, since its ledger row may be old; if its pace cannot be read, wait. With no such choice, keep the agent and
-  defer the work or tell the user. Below pace is not a reason to move anyone: send that pool more work instead.
-- **Author and reviewer on different providers** when the map allows it: a second provider catches what the first
-  misses.
-- **Untested modes**, a model or mode with no independent benchmark yet (such as Antigravity's Orchestrator): try it
-  on one real task against the map's model, comparing the result and the quota spent (pool before and after), and
-  adopt it only if it does as well for less.
-- **Switch only between tasks**, never mid-task: a switch mid-task loses the prompt cache and costs more.
-- **Make it permanent.** A `/model` change is lost at the next restart. Relaunch the agent with the new command, which
-  keeps its node and connections: `maestri recruit --replace "Name" --command "<new command>"`. The terminal keeps
-  that command across restarts. Its chat context is lost, so do it after its report. Then update the agent's row and
-  date in the map. Never save a partitura from a project to record it: a partitura is the user's template, and saving
-  it from a working canvas copies that project's notes into it. Tell the user the new command instead.
+  `--mcp-config` with that server) and relaunch it with the new path. Turning on what is installed is yours;
+  installing needs the user.
+- **Pinned stays pinned** (`pinned: <what>` in the ledger): only the user changes it.
+- **Balance by pace.** When a pool stays above 1.0 for two checkpoints, move one agent at a time, the busiest first, to
+  its next choice in the map, only on a surveyed account and into a pool below pace, read again before the move. No such
+  choice: keep the agent and defer the work or tell the user. Below pace is a reason to send work, not to move anyone.
+- **Author and reviewer on different providers** when the map allows it.
+- **Untested modes** (no independent benchmark, such as Antigravity's Orchestrator): try one real task against the map's
+  model, compare result and quota spent, and adopt it only if it does as well for less.
+- **Switch only between tasks**, after the report, and permanently: `maestri recruit --replace "Name" --command "<new
+  command>"` keeps the node, its connections and the command across restarts; a `/model` change is lost. Then update the
+  map. Never save a partitura from a project: it would copy that project's notes into the user's template. Give the user
+  the new command.
 
-## 5. Context: every agent
+## 5. Agent lifecycle
 
-- **Before handing any task to an agent**, if it is unrelated to what that agent did last and the previous task is
-  closed, clear it first with the command in its CLI reference (`/clear` in the three, as of the versions there). This
-  needs no reading and keeps the new task from paying for the old context.
-- **At a checkpoint**, read the context of the agents that just finished. If the next task continues the same work and
-  context is above about 60%, `/compact`; where the reference says it takes text (Claude Code), add what must survive,
-  e.g. `/compact keep the T-12 decisions, open items and files touched`.
-- **Never** compact or clear an agent that is working, is in the middle of a task, has a prompt or menu open, or whose
-  report has not arrived. Compacting between tasks keeps the CLI's own auto-compaction from firing in the middle of one.
-- **You, the Maestro,** follow the same limit. Estimate your own context at every checkpoint and between the steps of a
-  long task, since one task can use up the rest of the window; near about 60%, finish the current atomic step, write
-  open tasks, refs, pending reports and owner decisions to `ledger.md` and the project notes, then stop. Compact
-  yourself if your CLI lets you (in Claude Code the model cannot run `/compact`), otherwise tell the user in one line
-  and stay idle until they compact you. Keep tool output small all along: filter long results (`tail`, `--jq`, line
-  ranges) and leave file dumps and long reads to a subagent or a specialist.
+An agent costs quota for the context it drags along, and memory on the machine while it is open.
+
+1. **Recruit when its first task is ready**, not the whole team at the start. For the kit's team,
+   `npx -y vibecoding-devtools team --only <Agent>,<Agent>` recruits with the installed roles, models, lean settings and
+   ropes; no partitura is needed. For any other need, `maestri role create` and `maestri recruit` as the
+   `maestri-manager` skill shows, with the CLI's lean launch flags.
+2. **Keep the same agent for a chain of related tasks**, one after the other: its context and prompt cache are paid for.
+3. **Clear as soon as a task is closed** (report accepted, findings fixed, nothing pending) unless the next task reuses
+   that context: `maestri ask "Name" --raw "/clear"`, then `maestri ask "Name" --raw "\n"`. It needs no reading first.
+   When the next task continues the work and context is above about 60%, `/compact` instead, saying what must survive
+   where the CLI takes text.
+4. **Dismiss when the plan has no more work for it:** `maestri dismiss "Name"`. First make sure its work is committed
+   and its decisions are recorded, and connect to yourself any note or portal wired only to it (`maestri connect`),
+   since the CLI cannot reach it afterwards. Dismiss only agents you recruited or the user put under your care; the
+   user's own terminals stay. Keep an agent whose fixes are still under review.
+5. **Never** clear, compact or dismiss an agent that is working, has a prompt or menu open, or whose report has not
+   arrived.
+
+**You, the Maestro,** follow the same limit. Estimate your context at each checkpoint and between the steps of a long
+task; near about 60%, finish the current atomic step, write open tasks, refs, pending reports and owner decisions to
+`ledger.md` and the project notes, and stop. Compact yourself if your CLI lets you (in Claude Code the model cannot run
+`/compact`), otherwise tell the user in one line and stay idle until they do. Keep tool output small: filter long
+results and leave file dumps and long reads to a specialist.
 
 ## 6. Ask the user first
 
-Turning on paid credits (Antigravity **Use AI Credits**, extra usage), using a usage-limit reset (Codex **Redeem
-reset**), moving an agent to an account the survey did not list or to a second account of the same CLI, changing a
-plan, changing a model the user pinned, or changing a preset.
+Paid credits (Antigravity **Use AI Credits**, extra usage), a usage-limit reset (Codex **Redeem reset**), an account the
+survey did not list or a second account of the same CLI, a plan, a pinned model, or a preset.
 After a full checkpoint, tell the user only what is off pace or needs their decision, one line per pool.
