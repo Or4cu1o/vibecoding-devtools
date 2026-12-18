@@ -101,8 +101,8 @@ claude --permission-mode auto --strict-mcp-config --settings /path/to/agent.json
 
 - List plugin ids with `claude plugin list --json`. Turn off those with scope `user` or `synced`, except the ones the
   agent's work needs; the ones a project enables for itself stay on.
-- Deny `Agent` too (`--disallowedTools Agent`) unless the agent's skills run isolated subagents, as Impeccable's critique
-  does: subagents spend the same quota, and another agent on the canvas can take that work.
+- Deny `Agent` too (`--disallowedTools Agent`) unless the agent's skills run isolated subagents, as Impeccable's
+  critique does: subagents spend the same quota, and another agent on the canvas can take that work.
 - `--disable-slash-commands` also drops the kit's skills, and `--bare` needs an API key: use neither.
 - Check the result with `/context` in the agent, or with the `-p` command above and the same flags.
 
