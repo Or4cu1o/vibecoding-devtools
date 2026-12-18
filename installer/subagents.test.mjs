@@ -15,6 +15,11 @@ test('subagents speak of teammates by the names Claude Code knows, never by canv
   }
 });
 
+test('a checkout with Windows line endings generates the same files', () => {
+  const crlf = (file) => read(file).replace(/\r?\n/g, '\r\n');
+  assert.deepEqual(subagentFiles({ subagents: JSON.parse(read('subagents.json')), team, read: crlf }), files);
+});
+
 test('reviewers cannot edit, and no subagent can ask the human', () => {
   const tools = (name) => files.find((f) => f.name === name).content.match(/^tools: (.*)$/m)[1].split(', ');
   for (const name of ['team-code-reviewer', 'team-appsec-auditor']) {

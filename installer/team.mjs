@@ -145,9 +145,9 @@ function agentCommand(agent, home, model = modelChoices(agent)[0]) {
 }
 
 // Files the team needs on the machine that runs the agents: [{ path, content }]. `everywhere` lists the Claude Code
-// plugins that load in every project; `skip` names the agents left out.
-export const teamFiles = (manifest, read, home, { everywhere = [], skip = new Set() } = {}) => manifest.agents
-  .filter((a) => a.settingsFile && !skip.has(a.name)).map((a) => ({
+// plugins that load in every project; `skip` names the agents left out, and `only` the ones this run is about.
+export const teamFiles = (manifest, read, home, { everywhere = [], skip = new Set(), only = null } = {}) => manifest.agents
+  .filter((a) => a.settingsFile && !skip.has(a.name) && (!only || only.has(a.name))).map((a) => ({
     path: agentSettingsPath(home, a),
     content: `${JSON.stringify(agentSettings(a, read, everywhere), null, 2)}\n`,
   }));
@@ -242,11 +242,13 @@ export function teamCommands(manifest, read, existing, options = {}) {
   for (const [a, b] of [...others.map((n) => [manifest.maestro, n]), ...manifest.peers]) {
     if (here(a) && here(b)) commands.push(['connect', a, b]);
   }
-  for (const note of manifest.notes) {
+  // With --only, a note, page or portal whose agents are all absent would hang loose on the canvas.
+  for (const note of manifest.notes.filter((n) => n.connect.some(here))) {
     if (!existing.canvas.notes.has(note.name)) commands.push(['note', 'create', noteText(read(note.file)), '--name', note.name, '--color', note.color]);
     for (const agent of note.connect.filter(here)) commands.push(['connect', note.name, agent]);
   }
-  for (const page of manifest.fichario.pages.filter((p) => !existing.canvas.notes.has(p.name))) {
+  const pages = manifest.fichario.connect.some(here) ? manifest.fichario.pages : [];
+  for (const page of pages.filter((p) => !existing.canvas.notes.has(p.name))) {
     commands.push(['note', 'create', noteText(read(page.file)), '--name', page.name, '--stack', manifest.fichario.name]);
   }
   for (const agent of manifest.fichario.connect.filter(here)) commands.push(['connect', manifest.fichario.name, agent]);
