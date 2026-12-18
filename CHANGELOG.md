@@ -19,6 +19,8 @@ Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https
   read as installed in the current one, which was left without it. The kit now reads `claude plugin list --json` and
   counts only the user's and the current project's plugins. This also ends the "Unrecognized plugin response format"
   block with plugins that come from a local folder.
+- Installer: a warning printed before the Claude Code plugin list, or an unreadable path of another project in it, does
+  not block the detection.
 
 ## [2.1.1] - 2026-12-18
 
