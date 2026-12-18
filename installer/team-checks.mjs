@@ -69,7 +69,6 @@ export const everywherePlugins = (json) => [...new Set(pluginList(json)
 export function missingPrerequisites(manifest, tools, { maestri = 'maestri', rolesOnly = false,
   overrides = new Map() } = {}) {
   const presets = rolesOnly ? [] : manifest.presets;
-  const agentBins = rolesOnly ? [] : manifest.agents.filter((a) => a.command).map((a) => binaryOf(a.command));
   const bins = [...new Set([maestri, ...presets.map((p) => binaryOf(p.command))])];
   const absent = new Set(bins.filter((bin) => !tools.onPath(bin)));
   const problems = [...absent].map((bin) => `${bin} is not on PATH`);
@@ -90,8 +89,7 @@ export function missingPrerequisites(manifest, tools, { maestri = 'maestri', rol
     }
   }
 
-  const claudeRuns = [...bins, ...agentBins].includes('claude');
-  if (claudeRuns && !absent.has('claude') && tools.onPath('claude')) {
+  if (bins.includes('claude') && !absent.has('claude')) {
     const { value, problem } = attempt('claude plugin list --json', () => pluginList(tools.claudePlugins()));
     if (problem) problems.push(problem);
     else if (!value.some((p) => p.id.startsWith('ecc@'))) {

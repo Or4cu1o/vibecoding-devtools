@@ -16,7 +16,7 @@ import { teamMain } from './team.mjs';
 
 export const HELP = `Usage: vibecoding-devtools [install|update|detect|uninstall] [flags]
        vibecoding-devtools team [--roles-only] [--update-roles] [--dry-run] [--model <Agent>=<id>]...
-                                [--skip-missing]   (Maestri team; see team --help)
+                                [--skip-missing] [--only <Agent>,...]   (Maestri team; see team --help)
 Default command: install. Without a TTY: use --yes to apply or --dry-run to preview.
 Update reuses saved install choices; explicit flags override them. Run install first if no choices are saved.
 Update removes unchanged kit-owned items absent from the new plan; edited and third-party items are retained.

@@ -11,6 +11,10 @@ Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https
   servers, bundled skills or ECC common rules, GateGuard off, subagents only for the designer, and only the plugins
   their role needs. A new
   session went from about 58k to 15k tokens. Codex runs with plugins and apps off.
+- `team --only <Agent>,<Agent>`: recruit only the agents the work needs, with their role, model, lean settings and
+  ropes, without a partitura. A Maestro of the team can run it from its own terminal.
+- `maestri-budget`: an agent lifecycle. Recruit when the first task is ready, clear when a task is closed, dismiss when
+  the plan has no more work for the agent. The skill is about a quarter shorter.
 - `maestri-agent-cli` references: **Lean launch** per CLI, with measured effects. `maestri-budget`: effort follows the
   task, and the Maestro gives each agent only the plugins and MCP servers its project needs.
 - `base` rule: keep command outputs small. `maestri-usage` rule: wait for reports instead of reading terminals.

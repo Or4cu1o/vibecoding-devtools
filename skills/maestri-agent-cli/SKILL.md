@@ -6,18 +6,14 @@ user-invocable: true
 
 # Driving Other Agents' CLIs
 
-You're running inside Maestri, a spatial development workspace that connects AI agents, terminals, notes, and browser
-portals on a visual canvas. This skill extends the base `maestri` skill.
-
-The agents on the canvas may run different CLIs, on different accounts. Each CLI has its own screens, keys, slash
-commands, permission prompts and quota rules. What works in your own CLI can do something else in theirs: a key that
-dismisses a dialog in one can exit the agent in another. Never assume the other agent works like you.
+Extends the base `maestri` skill. The agents on the canvas may run different CLIs, on different accounts, each with its
+own screens, keys, slash commands, permission prompts and quota rules: a key that dismisses a dialog in one can exit
+the agent in another. Never assume the other agent works like you.
 
 ## 1. Know each agent's CLI and account
 
-`maestri list` may show only the agent's name, without its CLI or account. Keep them in a file of your own, `ledger.md`,
-under `## Agents`, one row per agent, and read it before you drive any agent. The `maestri-budget` skill adds the quota
-and model tables to the same file.
+`maestri list` may show only the agent's name. Keep the rest in a file of your own, `ledger.md`, one row per agent, and
+read it before you drive any agent. The `maestri-budget` skill adds its tables to the same file.
 
 ```markdown
 ## Agents
@@ -35,19 +31,12 @@ and model tables to the same file.
   pinned unless the user asks. The durable record of pins is the team's model map (the `Team Roster` note); copy it
   here when a session starts.
 
-- **Where:** your session directory (the scratch or session folder your CLI gives you). If your CLI has none, use
-  `maestri-<your name>/ledger.md` in the system temp folder. It is your working record: never put it on the canvas or in
-  the project.
-- **When you recruit**, write the row right away: the CLI comes from the preset and the account from `--account` (or the
-  preset's own account, as `maestri preset list` prints it).
-- **For an agent you did not recruit**, identify it once from its screen (table below) and write the row. Where each CLI
-  shows the account is in its reference.
-- **Update the row** whenever you run `maestri recruit --replace` with another preset, command or account: that is how
-  an agent's CLI or account changes.
-- Use account names as `maestri preset list` prints them; never write an email, token or key in the file. Update the
-  model column when you relaunch an agent or change its model; after a restart, check the footer against it.
-- If the screen ever disagrees with the file, trust the screen and fix the file. In a new session the file may be gone:
-  rebuild it the same way.
+- **Where:** the scratch or session folder your CLI gives you, else `maestri-<your name>/ledger.md` in the system temp
+  folder. Never on the canvas or in the project.
+- **When:** write the row when you recruit, and update it whenever you relaunch an agent or change its model, command or
+  account. Identify an agent you did not recruit once, from its screen (table below).
+- Use account names as `maestri preset list` prints them; never an email, token or key.
+- If the screen disagrees with the file, trust the screen and fix the file. If the file is gone, rebuild it.
 
 To identify an agent from its screen, read it with `maestri check "Agent Name"` and match it:
 
@@ -60,19 +49,16 @@ To identify an agent from its screen, read it with `maestri check "Agent Name"` 
 Open the matching reference before pressing anything. If no signature matches, use `/help` or `?` on the agent and read
 the result before acting; to add a CLI, copy [references/_template.md](references/_template.md).
 
-CLIs update often. When a screen, menu or prompt does not match the reference, trust the screen: do not guess keys,
-back out with Esc, and tell the user the reference is out of date.
-
-Before delegating, check **Built-in capabilities** in the reference: which tools the agent has (web search, images,
-browser, subagents) and which commands help with the task (`/plan`, `/review`, `/btw`, `/goal`). Delegate a task to an
-agent that has what it needs.
+When a screen, menu or prompt does not match the reference, trust the screen: do not guess keys, back out with Esc, and
+tell the user the reference is out of date. **Built-in capabilities** in the reference says which tools the agent has:
+delegate a task to an agent that has what it needs.
 
 ## Launch agents autonomous
 
-Routine permission prompts stall delegated work. For every agent that needs autonomy, the Maestro follows this conduct:
+Routine permission prompts stall delegated work, and what an agent loads is paid for on every turn:
 
-1. **Recruit:** use the CLI's autonomous flags through `--command` or a preset, unless the user wants a limited agent.
-   A limited agent gets an explicit allowlist containing only the commands its job needs; see its reference below.
+1. **Recruit:** use the CLI's autonomous flags and its **Lean launch** flags, through `--command` or a preset, unless
+   the user wants a limited agent, which gets an explicit allowlist with only the commands its job needs.
 2. **Already running and stopping on prompts:** approve the current in-scope action once, following section 3. When
    its current task finishes, restart with autonomous flags using `maestri recruit --replace`, then brief it again.
    Never restart mid-task: its context is lost. Preserve its CLI, model, effort and account. This launch policy covers
@@ -86,8 +72,8 @@ Routine permission prompts stall delegated work. For every agent that needs auto
 | [Antigravity](references/antigravity.md) | `agy --mode auto` | Session command grants |
 | [Claude Code](references/claude-code.md) | `claude --permission-mode auto` | `dontAsk` and tool grants |
 
-Read **Autonomous launch and command rules** in the matching reference. Use isolated settings for limited agents;
-allowlists govern approvals and do not alone enforce a complete commands-only boundary.
+Read **Autonomous launch and command rules** and **Lean launch** in the matching reference. Use isolated settings for
+limited agents; allowlists govern approvals and do not alone enforce a complete commands-only boundary.
 
 After startup, verify the reported mode; do not accept a fallback to manual mode as successful autonomous recruitment.
 Auto review can reject actions. Fully unsandboxed or dangerous bypass modes require the user's explicit request;
@@ -146,9 +132,8 @@ Answering another agent's permission prompt approves an action on the user's beh
 3. **The TUI menu** (`/model`, `/config`...) through `--raw`, step by step.
 
 Change only what the user asked for, or what the `maestri-budget` skill lets you choose, and tell them what you
-changed: some changes reset other values (switching model
-can reset effort), and some pickers save the choice as the default for every new session unless you pick the
-session-only option. The reference says which.
+changed. Some changes reset other values (a model switch can reset effort), and some pickers save the choice as the
+default for every new session unless you pick the session-only option: the reference says which.
 
 When Maestri restarts an agent, it relaunches the preset command: a change made in the TUI is lost if a flag in that
 command sets the same value. After a restart, `check` the footer and redo the change, or put it in the command.
