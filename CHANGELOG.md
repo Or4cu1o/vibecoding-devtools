@@ -5,6 +5,8 @@ Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-18
+
 ### Added
 
 - Team: the Claude Code specialists start lean, each with a settings file in `~/.vibecoding-devtools/team/`: no MCP
