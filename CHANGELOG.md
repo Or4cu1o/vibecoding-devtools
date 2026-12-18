@@ -5,6 +5,10 @@ Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https
 
 ## [Unreleased]
 
+### Fixed
+
+- The installer's main help lists `team --model` and `--skip-missing`.
+
 ## [2.0.0] - 2026-12-16
 
 ### Added
