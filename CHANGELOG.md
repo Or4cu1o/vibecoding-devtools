@@ -17,9 +17,11 @@ Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https
   it saves its state and asks the human to compact it and switch its model, or to relaunch it. Listed in the project
   template.
 
-- `maestri-budget`: the session-start survey compares the installed kit with the latest on npm. When a newer one
-  exists, the Maestro tells the human once and recommends the update; it never updates on its own and never checks
-  between surveys, so the check costs one command per session.
+- `update-check` hook: when a Claude Code session starts, compares the installed kit with the latest on npm and, only
+  when there is a newer one, asks the agent to tell the user and recommend the update. It asks npm at most once a day,
+  costs no tokens while the kit is current, speaks only to the Maestro on the Maestri canvas and never updates on its
+  own; `NO_UPDATE_NOTIFIER=1` turns it off. In Codex and Antigravity, the Maestro checks once in the `maestri-budget`
+  survey.
 
 ### Changed
 

@@ -1,7 +1,8 @@
 # Hooks
 
-Two `PreToolUse` hooks are implemented in Node 22+, without dependencies. Each script serves Claude Code, Codex and
-Antigravity, reading JSON from stdin and responding in the CLI's format. Neither injects prompt text.
+Kit hooks run on Node 22+, without dependencies. The `PreToolUse` scripts serve Claude Code, Codex and Antigravity,
+reading JSON from stdin and responding in the CLI's format, and never inject prompt text. The `SessionStart` version
+check serves Claude Code and adds text only when a newer kit is on npm.
 
 ## Implemented
 
@@ -14,6 +15,16 @@ Antigravity, reading JSON from stdin and responding in the CLI's format. Neither
   end with the delegation footer from the `maestri-protocol` skill; the longer footer of kit 2.0 and earlier also
   passes. Invalid messages block with a short reason.
   Installed only with the Maestri pack.
+- **[Full suite](full-suite.mjs):** softly blocks full-suite commands, such as `pytest` without a path or `pnpm test`
+  without a filter, in repositories with CI. The agent can deliberately bypass it by including
+  `VIBECODING_FULL_SUITE=1` in the command.
+- **[Version check](update-check.mjs):** when a Claude Code session starts, compares the installed kit (`version` in
+  `~/.vibecoding-devtools/state.json`) with the latest on npm. A newer one adds a single line asking the agent to tell
+  the user and recommend the update; otherwise it prints nothing and costs no tokens. It never updates anything.
+  - npm is asked at most once every 24 hours, with a 3-second limit; the answer, or the failure, stays in
+    `~/.vibecoding-devtools/update-check.json`. The request carries only the package name.
+  - On the Maestri canvas only the Maestro gets the notice, not every agent of the team.
+  - `NO_UPDATE_NOTIFIER=1` turns it off, and it does not run in CI. Errors are silent.
 
 ## Installation and registration
 
@@ -21,7 +32,8 @@ The installer copies the scripts and their `lib/` helpers to `~/.vibecoding-devt
 repository's `.vibecoding-devtools/hooks/` in project scope, and runs each script with Node. Secret scanning is on by
 default; the panel and `--hooks` flag control kit hooks. The protocol hook also requires the Maestri pack.
 
-- **Claude Code:** `~/.claude/settings.json`, `hooks.PreToolUse`, matcher `Bash|PowerShell`, timeout 30 seconds.
+- **Claude Code:** `~/.claude/settings.json`, `hooks.PreToolUse`, matcher `Bash|PowerShell`, and `hooks.SessionStart`,
+  matcher `startup|clear`, for the version check; timeout 30 seconds.
 - **Codex:** `~/.codex/hooks.json`, `hooks.PreToolUse`, matcher `Bash`, with `commandWindows`. The user must approve
   hooks in `/hooks`; every hook change requires approval again.
 - **Antigravity:** `~/.gemini/config/hooks.json`, entries `vibecoding-secret-scan` and `vibecoding-maestri-protocol`,
@@ -60,12 +72,6 @@ See [installer details](../docs/installer.md#hooks) and [CLI formats](../docs/cl
   object:
   Antigravity 1.5.2 treats it as a denial with an empty reason. Messages never include secret values or the original
   command's contents.
-
-## In progress
-
-**Full local suite:** Ponte is implementing a soft block for full-suite commands in repositories with CI, such as
-`pytest` without a path or `pnpm test` without a filter. The agent can deliberately bypass the block by including
-`VIBECODING_FULL_SUITE=1` in the command. This hook is not yet implemented.
 
 ## Dropped
 

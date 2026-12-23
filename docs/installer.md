@@ -214,7 +214,8 @@ entries by absolute or portable script reference and preserving existing user en
 
 - Claude Code: `~/.claude/settings.json` globally or `.claude/settings.json` in project scope, `hooks.PreToolUse`,
   matcher `Bash|PowerShell`, timeout 30 seconds. Project commands resolve through `CLAUDE_PROJECT_DIR`, including when
-  Claude Code starts a hook from a repository subfolder.
+  Claude Code starts a hook from a repository subfolder. `hooks.SessionStart`, matcher `startup|clear`, runs the
+  version check, only in Claude Code.
 - Codex: `~/.codex/hooks.json` globally or `.codex/hooks.json` in project scope, `hooks.PreToolUse`, matcher `Bash`,
   with `commandWindows`. Each person approves hooks in `/hooks`, including after hook changes, and trusts the project
   layer.
@@ -235,8 +236,9 @@ call**, including a Node startup failure caused by a bad path. Quoted absolute p
 `secret-scan` checks commits with gitleaks; `full-suite` checks full test suite commands in repositories with CI;
 `maestri-protocol` checks message headers and delegation footers, skipping raw input. Secret scanning and full-suite
 checks are enabled by default; `--hooks`, `--no-hooks` and the panel question control both. The protocol hook is
-included only with the Maestri pack. Unknown input or uncertain commands never block; missing or failing gitleaks only
-warns. Scans run before command execution and cannot cover later file changes.
+included only with the Maestri pack. `update-check` tells the user, or only the Maestro on the Maestri canvas, when npm
+has a newer kit; it asks npm at most once a day and prints nothing otherwise. Unknown input or uncertain commands never
+block; missing or failing gitleaks only warns. Scans run before command execution and cannot cover later file changes.
 See [hooks](../hooks/README.md) for details.
 
 **A hook script edited by hand stays as it is.** `update` reports a conflict and keeps the file, so an edited

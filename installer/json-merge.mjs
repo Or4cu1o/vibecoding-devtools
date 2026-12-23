@@ -53,6 +53,8 @@ export function parse(text) {
   return root;
 }
 
+// Events where the kit registers handlers in Claude Code and Codex, and the action field with their groups.
+const EVENTS = { PreToolUse: 'entries', SessionStart: 'sessionStart' };
 export const property = (node, key) => node.children.find((child) => child.key === key);
 const normalizePath = (file) => file.replace(/\\/g, '/');
 function ownsHook(hook, action) {
@@ -70,12 +72,12 @@ function ownsHook(hook, action) {
     }));
 }
 
-function hookArray(root) {
+function hookArray(root, name) {
   const hooks = property(root, 'hooks')?.node;
   if (!hooks) return null;
   if (hooks.kind !== 'object') throw new Error('hooks must be a JSON object');
-  const event = property(hooks, 'PreToolUse')?.node;
-  if (event && event.kind !== 'array') throw new Error('hooks.PreToolUse must be an array');
+  const event = property(hooks, name)?.node;
+  if (event && event.kind !== 'array') throw new Error(`hooks.${name} must be an array`);
   return event ?? null;
 }
 
@@ -90,13 +92,18 @@ function ownedEntries(root, action, text) {
       }
     }
   } else {
-    for (const group of hookArray(root)?.children ?? []) {
-      const hooks = property(group.node, 'hooks')?.node;
-      if (!hooks) continue;
-      if (hooks.kind !== 'array') throw new Error('Hook group hooks must be an array');
-      for (const hook of hooks.children) if (ownsHook(hook.node.value, action)) {
-        owned.push({ parent: hooks, entry: hook, group, fingerprint: [group.node.value.matcher,
-          text.slice(hook.node.start, hook.node.end)] });
+    for (const event of Object.keys(EVENTS)) {
+      const groups = hookArray(root, event);
+      for (const group of groups?.children ?? []) {
+        const hooks = property(group.node, 'hooks')?.node;
+        if (!hooks) continue;
+        if (hooks.kind !== 'array') throw new Error('Hook group hooks must be an array');
+        for (const hook of hooks.children) if (ownsHook(hook.node.value, action)) {
+          // PreToolUse keeps the fingerprint of earlier kits, so their recorded hashes still match.
+          owned.push({ parent: hooks, entry: hook, group, groups, fingerprint: [
+            ...(event === 'PreToolUse' ? [] : [event]), group.node.value.matcher,
+            text.slice(hook.node.start, hook.node.end)] });
+        }
       }
     }
   }
@@ -129,10 +136,10 @@ function removeOwned(text, action) {
     const root = parse(text);
     const owned = ownedEntries(root, action, text);
     if (!owned.length) return text;
-    const { parent, entry, group } = owned.at(-1);
+    const { parent, entry, group, groups } = owned.at(-1);
     if (group && parent.children.length === 1
       && group.node.children.every((child) => ['matcher', 'hooks'].includes(child.key))) {
-      text = removeChild(text, hookArray(root), group);
+      text = removeChild(text, groups, group);
     } else text = removeChild(text, parent, entry);
   }
 }
@@ -170,9 +177,12 @@ export function mergeJson(current, action, { remove = false } = {}) {
     || !['claude', 'codex', 'agy'].includes(action.format)) throw new Error('Invalid JSON merge action');
   const { text: original, root: originalRoot } = read(current);
   const createdPaths = [];
+  const events = Object.entries(EVENTS).filter(([, field]) => action[field]?.length);
   if (action.format !== 'agy') {
     const hooks = property(originalRoot, 'hooks')?.node;
-    if (!hooks || !property(hooks, 'PreToolUse')) createdPaths.push(['hooks', 'PreToolUse']);
+    for (const [event] of events) {
+      if (!hooks || !property(hooks, event)) createdPaths.push(['hooks', event]);
+    }
     if (!hooks) createdPaths.push(['hooks']);
   }
   const before = jsonMergeSnapshot(current, action);
@@ -185,13 +195,14 @@ export function mergeJson(current, action, { remove = false } = {}) {
         text = append(text, root, name, entry);
       }
     } else {
-      let root = parse(text);
-      if (!property(root, 'hooks')) text = append(text, root, 'hooks', { PreToolUse: [] });
-      root = parse(text);
-      const hooks = property(root, 'hooks').node;
-      if (hooks.kind !== 'object') throw new Error('hooks must be a JSON object');
-      if (!property(hooks, 'PreToolUse')) text = append(text, hooks, 'PreToolUse', []);
-      for (const entry of action.entries) text = append(text, hookArray(parse(text)), undefined, entry);
+      const root = parse(text);
+      if (!property(root, 'hooks')) text = append(text, root, 'hooks', Object.fromEntries(events.map(([event]) => [event, []])));
+      for (const [event, field] of events) {
+        const hooks = property(parse(text), 'hooks').node;
+        if (hooks.kind !== 'object') throw new Error('hooks must be a JSON object');
+        if (!property(hooks, event)) text = append(text, hooks, event, []);
+        for (const entry of action[field]) text = append(text, hookArray(parse(text), event), undefined, entry);
+      }
     }
   } else text = removeEmptyContainers(text, action.createdPaths);
   const content = Buffer.from(text);
