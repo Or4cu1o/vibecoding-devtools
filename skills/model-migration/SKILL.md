@@ -93,6 +93,11 @@ Launch commands, presets and the model map take the new id with the effort the m
 running agent keeps its command until relaunched between tasks: `maestri recruit --replace "<agent>" --command
 "<command>"`, never mid-task. Delete memory entries that are wrong for the new model.
 
+The session running this skill moves last, since it cannot relaunch or compact itself (in Claude Code the model cannot
+run `/compact`): save the state in the ledger and the project notes, then ask the human to run `/compact` and then
+`/model` with the new model, or to relaunch this agent with its new command. Compacting first keeps the switch cheap,
+because the prompt cache is per model and the first turn on the new one reads the whole context again.
+
 ## 7. Verify
 
 Every change is a hypothesis. Give each changed agent a real task that exercises the removed or added line, with the

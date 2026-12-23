@@ -13,7 +13,9 @@ Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https
   follows the method of Claude Code's `/claude-api migrate` (scope and target stated, inventory, provenance, dated
   patterns, keep list, report with `file:line` and a proposed diff, verification on real tasks), runs
   `/claude-api prompt-audit` as its engine where that skill exists, and adds what it does not see: Maestri roles,
-  notes and presets, launch commands, model pins and files read by several models. Listed in the project template.
+  notes and presets, launch commands, model pins and files read by several models. The session running it moves last:
+  it saves its state and asks the human to compact it and switch its model, or to relaunch it. Listed in the project
+  template.
 
 - `maestri-budget`: the session-start survey compares the installed kit with the latest on npm. When a newer one
   exists, the Maestro tells the human once and recommends the update; it never updates on its own and never checks
