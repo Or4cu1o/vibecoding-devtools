@@ -693,6 +693,7 @@ test('Update adds the version check to an install without SessionStart and unins
     const groups = json(destination).hooks.SessionStart;
     assert.equal(groups.at(-1).matcher, 'startup|clear');
     assert.match(groups.at(-1).hooks[0].command, /update-check\.mjs"$/);
+    assert.equal(groups.at(-1).hooks[0].timeout, 5);
     assert.equal(json(destination).hooks.PreToolUse.length, 2);
     assert.equal(registrations(execute(actions, env).actions)[0].status, 'same');
     assert.equal(uninstall(env).ok, true);

@@ -21,8 +21,8 @@ check serves Claude Code and adds text only when a newer kit is on npm.
 - **[Version check](update-check.mjs):** when a Claude Code session starts, compares the installed kit (`version` in
   `~/.vibecoding-devtools/state.json`) with the latest on npm. A newer one adds a single line asking the agent to tell
   the user and recommend the update; otherwise it prints nothing and costs no tokens. It never updates anything.
-  - npm is asked at most once every 24 hours, with a 3-second limit; the answer, or the failure, stays in
-    `~/.vibecoding-devtools/update-check.json`. The request carries only the package name.
+  - npm is asked once every 24 hours, with a 3-second limit (sessions that start together may each ask); the answer, or
+    the failure, stays in `~/.vibecoding-devtools/update-check.json`. The request carries only the package name.
   - On the Maestri canvas only the Maestro gets the notice, not every agent of the team.
   - `NO_UPDATE_NOTIFIER=1` turns it off, and it does not run in CI. Errors are silent.
 
@@ -33,7 +33,7 @@ repository's `.vibecoding-devtools/hooks/` in project scope, and runs each scrip
 default; the panel and `--hooks` flag control kit hooks. The protocol hook also requires the Maestri pack.
 
 - **Claude Code:** `~/.claude/settings.json`, `hooks.PreToolUse`, matcher `Bash|PowerShell`, and `hooks.SessionStart`,
-  matcher `startup|clear`, for the version check; timeout 30 seconds.
+  matcher `startup|clear`, for the version check. Timeout 30 seconds, 5 for this check.
 - **Codex:** `~/.codex/hooks.json`, `hooks.PreToolUse`, matcher `Bash`, with `commandWindows`. The user must approve
   hooks in `/hooks`; every hook change requires approval again.
 - **Antigravity:** `~/.gemini/config/hooks.json`, entries `vibecoding-secret-scan` and `vibecoding-maestri-protocol`,

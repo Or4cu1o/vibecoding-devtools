@@ -15,12 +15,12 @@ from your ledger in between. How to open each screen is in the `maestri-agent-cl
 
 Survey at the start of a session, and when a CLI version, a plan or a model list changes:
 
-1. **CLIs** installed and their versions (`claude --version`, `codex --version`, `agy --version`), and this kit.
-   In Claude Code a kit hook announces a newer kit when the session starts, so do not check yourself. In another CLI,
-   compare `version` in `~/.vibecoding-devtools/state.json` with `npm view vibecoding-devtools version` here, never
-   between surveys. When there is a newer one, tell the human in one line and recommend
-   `npx -y vibecoding-devtools@<new> update --yes`, then `team --update-roles` if its release notes ask for it; never
-   update without their OK.
+1. **CLIs** installed and their versions (`claude --version`, `codex --version`, `agy --version`), and this kit. In
+   Claude Code with the kit's hooks (`update-check` in its `settings.json`), a newer kit is announced when the session
+   starts, so do not check yourself. In another CLI, or without the hook, compare `version` in
+   `~/.vibecoding-devtools/state.json` with `npm view vibecoding-devtools version` here, never between surveys. When
+   there is a newer one, tell the human in one line and recommend `npx -y vibecoding-devtools@<new> update --yes`,
+   then `team --update-roles` if its release notes ask for it; never update without their OK.
 2. **Plans**, read as each `maestri-agent-cli` reference says. No vendor publishes quota sizes: compare plans by the
    pace you measure (section 3), never by price.
 3. **Models** each account offers (Claude Code has no list: its `--model` aliases name the latest). Only a new version

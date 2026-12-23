@@ -237,7 +237,7 @@ call**, including a Node startup failure caused by a bad path. Quoted absolute p
 `maestri-protocol` checks message headers and delegation footers, skipping raw input. Secret scanning and full-suite
 checks are enabled by default; `--hooks`, `--no-hooks` and the panel question control both. The protocol hook is
 included only with the Maestri pack. `update-check` tells the user, or only the Maestro on the Maestri canvas, when npm
-has a newer kit; it asks npm at most once a day and prints nothing otherwise. Unknown input or uncertain commands never
+has a newer kit; it asks npm about once a day and prints nothing otherwise. Unknown input or uncertain commands never
 block; missing or failing gitleaks only warns. Scans run before command execution and cannot cover later file changes.
 See [hooks](../hooks/README.md) for details.
 

@@ -63,3 +63,12 @@ test("Validator requires the kit's current version in pinned commands and a pin 
   assert.match(stderr, /README\.md: pins vibecoding-devtools 2\.1\.0; package\.json has 2\.1\.1/);
   assert.match(stderr, /team\/roles\/lead\.md: npx vibecoding-devtools without a version/);
 });
+
+test('Validator rejects a shrinkwrap left on the previous version', (t) => {
+  const { write, run } = fixture(t);
+  write('package.json', '{"version":"2.2.0"}');
+  write('npm-shrinkwrap.json', '{"version":"2.2.0","packages":{"":{"version":"2.1.2"}}}');
+  assert.match(run().stderr, /npm-shrinkwrap\.json: records version 2\.1\.2; package\.json has 2\.2\.0/);
+  write('npm-shrinkwrap.json', '{"version":"2.2.0","packages":{"":{"version":"2.2.0"}}}');
+  assert.equal(run().status, 0);
+});

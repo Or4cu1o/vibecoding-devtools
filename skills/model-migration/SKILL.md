@@ -12,9 +12,9 @@ and moves the pins. Risk: Low (instruction text and model pins).
 
 ## Which tool does the audit
 
-- **The project calls a model API** (an SDK import, a model id or request parameters in code): that is code work, Medium
-  risk or higher. In Claude Code run `/claude-api migrate`; elsewhere follow the vendor's migration guide. Then return
-  here for the files the agents read.
+- **The project calls a model API** (an SDK import, a model id or request parameters in code): that is code work,
+  Medium risk or higher. With the `claude-api` skill run `/claude-api migrate`; without it follow the vendor's
+  migration guide. Then return here for the files the agents read.
 - **Claude Code with the `claude-api` skill:** run `/claude-api prompt-audit` with the target model and this project as
   the scope. It holds Anthropic's current pattern tables and per-model behavior notes; use its report and diff as the
   base for step 4, then do the steps below that it does not cover (Maestri, launch commands, pins, several readers).

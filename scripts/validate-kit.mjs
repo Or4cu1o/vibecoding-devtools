@@ -86,6 +86,13 @@ for (const file of listMarkdown(root)) {
 // Commands that name the kit's version must name this one, and the ones agents run must name it: an unpinned npx can
 // run a kit other than the installed roles and skills.
 const version = exists("package.json") ? JSON.parse(read(path.join(root, "package.json"))).version : null;
+// The release workflow refuses a lockfile left on another version; catch it before the tag.
+if (version && exists("npm-shrinkwrap.json")) {
+  const lock = JSON.parse(read(path.join(root, "npm-shrinkwrap.json")));
+  for (const locked of [lock.version, lock.packages?.[""]?.version]) {
+    if (locked !== version) error("npm-shrinkwrap.json", `records version ${locked}; package.json has ${version}`);
+  }
+}
 for (const file of version ? listMarkdown(root) : []) {
   if (rel(file) === "CHANGELOG.md") continue;
   const text = read(file);

@@ -7,7 +7,7 @@ import { isMain } from './lib/io.mjs';
 const REGISTRY = 'https://registry.npmjs.org/-/package/vibecoding-devtools/dist-tags';
 const CHECK_INTERVAL_MS = 24 * 60 * 60 * 1000;
 const REQUEST_TIMEOUT_MS = 3000;
-const MAESTRI_TIMEOUT_MS = 5000;
+const MAESTRI_TIMEOUT_MS = 2000;
 // Only plain releases reach the context, so a registry answer can never carry other text into it.
 const RELEASE = /^\d{1,6}\.\d{1,6}\.\d{1,6}$/;
 const isRelease = (version) => typeof version === 'string' && RELEASE.test(version);
@@ -33,6 +33,8 @@ async function latestVersion(directory, { now, fetchVersion }) {
   const cached = readJson(file);
   const age = now - cached?.checkedAt;
   if (age >= 0 && age < CHECK_INTERVAL_MS) return cached.latest;
+  // Sessions starting together may each ask. That is harmless, while claiming the check could let another agent take it
+  // and leave the Maestro without its notice.
   let latest = null;
   try { latest = await fetchVersion(); } catch { /* Offline: try again after the interval. */ }
   // A failed check is recorded too, so working offline never delays every session.

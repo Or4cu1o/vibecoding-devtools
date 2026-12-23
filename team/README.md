@@ -134,8 +134,10 @@ rope prints `already connected` and exits 0, and the rest is created. A conflict
 before any change.
 
 Without the CLI, import `partitura/vibecoding-devtools.maestripartitura` in the Maestri app. The file carries the 13
-role prompts with the team protocol, the launch commands, the notes and the portal, matching `roles/`, `notes/` and
-`team.json`; it holds no chat history.
+role prompts with the team protocol, the launch commands, the notes and the portal, built from `roles/`, `notes/` and
+`team.json`; it holds no chat history. The file is exported by hand and still dates from kit 2.0: after importing it,
+run `team --update-roles` and apply the launch commands of the table above as "Update" describes. The `team` command
+always uses the current ones.
 
 ## Check
 

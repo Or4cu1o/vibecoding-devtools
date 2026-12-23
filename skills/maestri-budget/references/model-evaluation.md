@@ -57,8 +57,9 @@ Tiers this snapshot gives, per CLI:
 | Standard | Sonnet 5.6 | Gemini Helium (Hydrogen as reserve) | GPT-6.2 Sol |
 | Fast | Haiku 5.5 | Gemini Helium low | GPT-6 Luna |
 
-- Opus 5.6 leads every comparable score and costs less per task than Opus 5.5 did; Sonnet 5.6 writes code a maintainer
-  would merge better than Opus 5.5 did, at two thirds of Opus 5.6's cost.
+- Opus 5.6 leads the comparable scores, except Bug Hunt (GPT-6.3 Astra, 64.7 to 64.3), and costs less per task than
+  Opus 5.5 did; Sonnet 5.6 writes code a maintainer would merge better than Opus 5.5 did, at two thirds of Opus 5.6's
+  cost.
 - Fable 5.2 has the best FrontierSWE score but costs about three times Opus 5.6 per task and scores lower elsewhere:
   an owner's choice for the Maestro, not a default.
 - Neon replaces Carbon at the deep tier: better at code, bugs and agent work, for less.

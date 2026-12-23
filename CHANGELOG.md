@@ -18,7 +18,7 @@ Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https
   template.
 
 - `update-check` hook: when a Claude Code session starts, compares the installed kit with the latest on npm and, only
-  when there is a newer one, asks the agent to tell the user and recommend the update. It asks npm at most once a day,
+  when there is a newer one, asks the agent to tell the user and recommend the update. It asks npm about once a day,
   costs no tokens while the kit is current, speaks only to the Maestro on the Maestri canvas and never updates on its
   own; `NO_UPDATE_NOTIFIER=1` turns it off. In Codex and Antigravity, the Maestro checks once in the `maestri-budget`
   survey.
@@ -28,8 +28,9 @@ Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https
 - Team model map reviewed with new independent benchmarks (snapshot in `maestri-budget`, `model-evaluation.md`):
   Regente runs Claude Opus 5.6 high, with Claude Fable 5.2 documented as the owner's alternative; Sentinela Opus 5.6;
   Vitral, Bússola and Crivo Sonnet 5.6; Alicerce and Sonda Gemini 4 Neon; Forja and Guindaste Gemini Helium high;
-  Ensaio and Retina Helium medium; Formiga Helium low, since Antigravity no longer lists Gemini 3.8 Flash. Run
-  `team --update-roles`, then relaunch the agents between tasks.
+  Ensaio and Retina Helium medium; Formiga Helium low, since Antigravity no longer lists Gemini 3.8 Flash.
+  Between tasks, run `npx -y vibecoding-devtools@2.2.0 team --update-roles`, then move each agent already on the canvas
+  with `maestri recruit --replace` (see "Update" in `team/README.md`), since a restart keeps its old launch command.
 - First run of `model-migration` on the kit, for Claude Opus 5.6:
   - Reports keep the five-line limit, but every finding gets its own line outside it, so a review with many findings no
     longer loses some.
