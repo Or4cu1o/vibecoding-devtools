@@ -10,12 +10,12 @@ instalados das fontes oficiais.
 ## Instalação
 
 ```bash
-npx vibecoding-devtools@2.1.2 install    # instala pelo painel
-npx vibecoding-devtools@2.1.2 update     # reutiliza as escolhas salvas
-npx vibecoding-devtools@2.1.2 uninstall  # remove só o que o kit instalou
+npx vibecoding-devtools@2.2.0 install    # instala pelo painel
+npx vibecoding-devtools@2.2.0 update     # reutiliza as escolhas salvas
+npx vibecoding-devtools@2.2.0 uninstall  # remove só o que o kit instalou
 ```
 
-Alternativa pelo GitHub: `npx github:Or4cu1o/vibecoding-devtools#v2.1.2 install` (aceita os mesmos comandos).
+Alternativa pelo GitHub: `npx github:Or4cu1o/vibecoding-devtools#v2.2.0 install` (aceita os mesmos comandos).
 
 Requer Node 22+ e git. O instalador detecta Claude Code, Codex e Antigravity, mostra o plano e só grava depois da
 confirmação. Use `--dry-run` para apenas conferir o plano. Detalhes no [guia do instalador](docs/installer.md).
@@ -25,9 +25,9 @@ confirmação. Use `--dry-run` para apenas conferir o plano. Detalhes no [guia d
 | Pasta | O que tem |
 |---|---|
 | [`rules/`](rules/) | regras de risco, testes, modelos, contexto e uso do Maestri |
-| [`skills/`](skills/) | triagem de risco, revisão de segurança e operação do Maestri |
+| [`skills/`](skills/) | triagem de risco, revisão de segurança, migração de modelo e operação do Maestri |
 | [`templates/`](templates/) | `AGENTS.md` e `CLAUDE.md` para projetos, e `.coderabbit.yaml` |
-| [Hooks](hooks/README.md) | `secret-scan`, `maestri-protocol` e `full-suite` implementados |
+| [Hooks](hooks/README.md) | `secret-scan`, `maestri-protocol`, `full-suite` e `update-check` (aviso de versão nova) |
 | [`team/`](team/README.md) | equipe de 13 agentes para o Maestri (roles, notas, partitura `vibecoding-devtools`), instalada com `npx vibecoding-devtools team`; sem o Maestri, os especialistas viram subagentes do Claude Code com `--subagents` |
 | [`docs/`](docs/) | instalação, compatibilidade, Maestri em máquina remota e justificativas das regras |
 

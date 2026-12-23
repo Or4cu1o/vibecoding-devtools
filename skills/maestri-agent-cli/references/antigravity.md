@@ -141,7 +141,10 @@ esc to cancel
   Argon, Hydrogen and Orchestrator (Argon) on Pro and Ultra; Gemini 3.8 Flash on every plan. On Ultra 1.5.10,
   `agy models` lists Carbon (low, medium, high), Argon (low, medium, high), Hydrogen (low, medium, high, xhigh),
   `gemini-pro-orchestrator` (Orchestrator, Carbon plans) and `gemini-pro-orchestrator-argon`, Flash 3.8, and older
-  third-party models.
+  third-party models. On Ultra 1.6.1 (2026-12-23) it lists Neon (`gemini-4-neon-*`, low to xhigh), Carbon (low to
+  high), Helium (`gemini-helium-*`, low to xhigh), Hydrogen (low to xhigh), `gemini-pro-orchestrator-neon` and
+  `gemini-pro-orchestrator` (Carbon), and Claude Opus 5.5 and Sonnet 5.5 (low to high); Flash and Argon are gone.
+  Always read the list before writing a launch command.
 - **Orchestrator** is one agent served by two models: Carbon or Argon plans and reviews, Hydrogen edits, builds and
   tests, and control returns to the planner when a step fails twice. It is not a router and has no effort choice. No
   independent benchmark yet: trial it before giving it a builder (`maestri-budget`).

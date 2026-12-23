@@ -249,7 +249,8 @@ export function execute(plan, { dryRun = false, force = false, home = os.homedir
         content = merged.content;
         extra = { hash: merged.after.hash, format: action.format, scriptPaths: action.scriptPaths,
           scriptReferences: action.scriptReferences,
-          created: previous?.created ?? !st, createdPaths: previous?.createdPaths ?? merged.createdPaths };
+          created: previous?.created ?? !st,
+          createdPaths: joinPaths(previous?.createdPaths, merged.createdPaths) };
       } else if (action.type === 'env-list') {
         let merged;
         try { merged = envListMerge(current, action, previous); }
@@ -309,6 +310,13 @@ export function uninstall({ home = os.homedir(), dryRun = false } = {}) {
   return session(home, dryRun, r, (context) => {
     removeItems(context, r, context.state.items, home);
   });
+}
+
+// An update can create containers the first install did not have. Inner paths come first, so uninstall empties them
+// before it looks at the object around them.
+function joinPaths(previous = [], current = []) {
+  const unique = new Map([...previous, ...current].map((keys) => [JSON.stringify(keys), keys]));
+  return [...unique.values()].sort((a, b) => b.length - a.length);
 }
 
 function runtimeRegistration(item, context) {

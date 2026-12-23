@@ -1,6 +1,6 @@
 {
   "name": "vibecoding-devtools",
-  "version": "2.1.2",
+  "version": "2.2.0",
   "description": "Rules, skills, hooks and templates for AI development with Claude Code, Codex and Antigravity.",
   "license": "MIT",
   "repository": {

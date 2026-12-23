@@ -267,21 +267,21 @@ test('--roles-only writes no settings file and needs no agent CLI', async (t) =>
 });
 
 test('an account without an agent\'s first model runs the next one in its list and says so', async (t) => {
-  const tools = okTools({ agyModels: () => modelsOf('agy').filter((id) => !id.includes('carbon'))
+  const tools = okTools({ agyModels: () => modelsOf('agy').filter((id) => !id.includes('neon'))
     .map((id) => `${id}\tName`).join('\n') });
   const { log, team } = session(t, { tools });
   assert.equal(await team('--dry-run'), 0);
-  assert.match(commandOf(log.out, 'Alicerce'), /^agy --model gemini-4-hydrogen-xhigh /);
-  assert.ok(log.out.includes('Alicerce runs gemini-4-hydrogen-xhigh (first choice gemini-4-carbon-medium).'));
+  assert.match(commandOf(log.out, 'Alicerce'), /^agy --model gemini-4-carbon-medium /);
+  assert.ok(log.out.includes('Alicerce runs gemini-4-carbon-medium (first choice gemini-4-neon-medium).'));
 });
 
 test('an agent with no model to run stops the run with the way out; --skip-missing recruits the others', async (t) => {
-  const tools = okTools({ agyModels: () => modelsOf('agy').filter((id) => !id.startsWith('gemini-4-hydrogen-h')
+  const tools = okTools({ agyModels: () => modelsOf('agy').filter((id) => !id.startsWith('gemini-helium-m')
     && !id.startsWith('gemini-4-hydrogen-m')).map((id) => `${id}\tName`).join('\n') });
   const stopped = session(t, { tools });
   assert.equal(await stopped.team(), 1);
   assert.deepEqual(stopped.maestri.mutations(), []);
-  assert.match(stopped.log.err.join('\n'), /Agents with no model to run:\n- Retina: "gemini-4-hydrogen-medium", "gemini-4-hydrogen-high" not in agy models\n.*--skip-missing/s);
+  assert.match(stopped.log.err.join('\n'), /Agents with no model to run:\n- Retina: "gemini-helium-medium", "gemini-4-hydrogen-medium" not in agy models\n.*--skip-missing/s);
 
   const { maestri, log, team } = session(t, { tools });
   assert.equal(await team('--skip-missing'), 0);
@@ -294,16 +294,16 @@ test('an agent with no model to run stops the run with the way out; --skip-missi
 
 test('--model sets one agent\'s model, and a malformed --model is a usage error', async (t) => {
   const { log, team } = session(t);
-  assert.equal(await team('--dry-run', '--model', 'Retina=gemini-4-hydrogen-high'), 0);
-  assert.match(commandOf(log.out, 'Retina'), /^agy --model gemini-4-hydrogen-high /);
+  assert.equal(await team('--dry-run', '--model', 'Retina=gemini-helium-high'), 0);
+  assert.match(commandOf(log.out, 'Retina'), /^agy --model gemini-helium-high /);
   const bad = session(t);
   assert.equal(await bad.team('--model', 'Retina'), 2);
   assert.match(bad.log.err[0], /--model needs <Agent>=<model id>/);
 });
 
 test('an agent already on the canvas keeps its command: no model needed, no fallback reported', async (t) => {
-  const tools = okTools({ agyModels: () => modelsOf('agy').filter((id) => !id.startsWith('gemini-4-hydrogen-h')
-    && !id.startsWith('gemini-4-hydrogen-m') && !id.includes('carbon')).map((id) => `${id}\tName`).join('\n') });
+  const tools = okTools({ agyModels: () => modelsOf('agy').filter((id) => !id.startsWith('gemini-helium-m')
+    && !id.startsWith('gemini-4-hydrogen-m') && !id.includes('neon')).map((id) => `${id}\tName`).join('\n') });
   const maestri = fakeMaestri();
   maestri.agents.set('Retina', 'Visual QA Inspector');
   maestri.agents.set('Forja', 'Backend Engineer');
@@ -312,7 +312,7 @@ test('an agent already on the canvas keeps its command: no model needed, no fall
   const { log, team } = session(t, { maestri, tools });
   assert.equal(await team('--dry-run'), 0);
   assert.equal(log.out.some((l) => l.startsWith('Forja runs') || l.startsWith('Left out')), false);
-  assert.ok(log.out.includes('Alicerce runs gemini-4-hydrogen-xhigh (first choice gemini-4-carbon-medium).'));
+  assert.ok(log.out.includes('Alicerce runs gemini-4-carbon-medium (first choice gemini-4-neon-medium).'));
 });
 
 test('agents on a CLI the kit install did not choose are left out, as for a missing CLI', async (t) => {

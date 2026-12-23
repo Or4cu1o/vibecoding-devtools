@@ -149,7 +149,7 @@ default for new sessions is **Default permission mode** in `/config`.
 - **Enter saves the model as the default for every new session.** Press `s` to use it in this session only. Esc cancels
   (`⎿ Kept model as <model>`).
 - **Exact ids:** `claude --help` documents `--model` with an alias for the latest model (`opus`, `sonnet`, `fable`) or a
-  full name such as `claude-opus-5-5`, `claude-sonnet-5-5` or `claude-haiku-5-5`, and `--effort` with `low`, `medium`,
+  full name such as `claude-opus-5-6`, `claude-sonnet-5-6` or `claude-haiku-5-5`, and `--effort` with `low`, `medium`,
   `high`, `xhigh` or `max`. Presets in `maestri preset list` show working commands. `/effort` sets effort alone.
 
 ## Settings (`/config`)

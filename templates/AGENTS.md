@@ -52,6 +52,7 @@ Critical areas with a higher coverage floor: <list or write "none">.
 |---|---|
 | Any coding task | the `risk-triage` skill |
 | High risk | the `security-surfaces` skill, only touched surfaces |
+| Moving agents to a new model | the `model-migration` skill |
 | <Integration with service X> | `<docs/vendor/x/README.md>` |
 | <Visual interface> | <project design skill> |
 

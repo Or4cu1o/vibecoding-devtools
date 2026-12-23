@@ -11,7 +11,7 @@ export function hookActions(choices, { home, kit, project }) {
   const root = local ? project : home;
   const directory = path.join(root, '.vibecoding-devtools', 'hooks');
   const names = ['secret-scan', 'full-suite', ...(choices.maestri ? ['maestri-protocol'] : [])];
-  const scriptPaths = ['secret-scan', 'full-suite', 'maestri-protocol']
+  const scriptPaths = ['secret-scan', 'full-suite', 'maestri-protocol', 'update-check']
     .map((name) => path.join(directory, `${name}.mjs`));
   const actions = ['', 'lib'].flatMap((subdirectory) => fs.readdirSync(path.join(kit, 'hooks', subdirectory),
     { withFileTypes: true })
@@ -26,7 +26,7 @@ export function hookActions(choices, { home, kit, project }) {
       : cli === 'codex' ? path.join(root, '.codex', 'hooks.json')
         : local ? path.join(project, '.agents', 'hooks.json') : path.join(home, '.gemini', 'config', 'hooks.json');
     const scriptReferences = [];
-    const groups = names.map((name) => {
+    const handler = (name, timeout = 30) => {
       const script = path.join(directory, `${name}.mjs`);
       const portable = `.vibecoding-devtools/hooks/${name}.mjs`;
       const relative = path.relative(path.dirname(destination), script).replace(/\\/g, '/');
@@ -49,9 +49,14 @@ export function hookActions(choices, { home, kit, project }) {
           + 'process.exit(r.status??1)';
         command = `node -e "${launcher}"`;
       }
-      return { matcher: cli === 'agy' ? 'run_command' : cli === 'claude' ? 'Bash|PowerShell' : 'Bash',
-        hooks: [{ type: 'command', command, ...(cli === 'codex' ? { commandWindows: command } : {}), timeout: 30 }] };
-    });
+      return { type: 'command', command, ...(cli === 'codex' ? { commandWindows: command } : {}), timeout };
+    };
+    const groups = names.map((name) => ({
+      matcher: cli === 'agy' ? 'run_command' : cli === 'claude' ? 'Bash|PowerShell' : 'Bash', hooks: [handler(name)] }));
+    // Claude Code only, the CLI Maestros run on. A Maestro elsewhere checks in the maestri-budget survey, which spares
+    // Codex users another approval in /hooks and Antigravity a hook whose failure could block.
+    // The short limit also covers a DNS lookup that hangs, which the script cannot abort; the check is already cached.
+    const sessionStart = cli === 'claude' ? [{ matcher: 'startup|clear', hooks: [handler('update-check', 5)] }] : [];
     // The T-51 project Antigravity file can still point to the old home runtime.
     // Recognize those tracked paths so the normal hash check can migrate it.
     const previous = local ? readState({ home }).items.find((item) => item.owner === 'kit'
@@ -61,6 +66,7 @@ export function hookActions(choices, { home, kit, project }) {
       scriptReferences: [...new Set([...scriptReferences, ...(previous?.scriptReferences ?? [])])],
       entries: cli === 'agy' ? Object.fromEntries(names.map((name, i) =>
         [`vibecoding-${name}`, { enabled: true, PreToolUse: [groups[i]] }])) : groups,
+      ...(sessionStart.length ? { sessionStart } : {}),
       description: `Kit hooks for ${cli}` });
   }
   return actions;
