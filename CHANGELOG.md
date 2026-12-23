@@ -5,6 +5,8 @@ Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https
 
 ## [Unreleased]
 
+## [2.2.0] - 2026-12-23
+
 ### Added
 
 - `model-migration` skill: moves a project's agents to a new model when the project does not call a model API. It
