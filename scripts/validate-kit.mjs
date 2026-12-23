@@ -10,7 +10,7 @@ const errors = [];
 const error = (file, msg) => errors.push(`${file}: ${msg}`);
 
 // Skills supplied by Maestri or bundled with CLIs rather than this kit.
-const EXTERNAL = new Set(["maestri", "maestri-manager", "maestri-portal", "agy-customizations", "review-agent", "imagegen", "impeccable"]);
+const EXTERNAL = new Set(["maestri", "maestri-manager", "maestri-portal", "agy-customizations", "review-agent", "imagegen", "impeccable", "claude-api"]);
 
 function listMarkdown(dir) {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => {

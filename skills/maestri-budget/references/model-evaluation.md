@@ -28,35 +28,41 @@ months old (section 0 of the skill); otherwise the team's model map and the snap
 6. **Record** the date, the sources and the scores you used in the team's model map, and update this snapshot if you
    maintain the kit.
 
-## Snapshot (2026-11-18)
+## Snapshot (2026-12-23)
 
-Third-party rows from the BenchLM model pages, which carry the Artificial Analysis (AA) runs.
+Third-party rows from the BenchLM model pages and Artificial Analysis (AA) model pages. AA now runs Terminal-Bench 4.1
+and AutomationBench v1.5, and quotes cost per task for each model's top variant: compare costs within this table only.
+Effort shown where the source states it.
 
-| Model | TB 4.1 | AA TB 4.0 | FrontierCode 2.0 | CursorBench 4.0 | FrontierSWE v2 | Bug Hunt | AA AutomationBench | AA $/task |
-|---|---|---|---|---|---|---|---|---|
-| Gemini 4 Carbon (high) | 64.6 | 65.2 | 42.6 | 60.4 | 61.2 | 57.3 | 77.8 | 5.48 |
-| Claude Opus 5.5 | 65.8 | 59.6 | 47.3 | 57.8 | 62.3 | 41.7 | 69.5 | 10.04 |
-| Claude Sonnet 5.5 | 63.9 | 63.6 | 42.2 | 55.5 | 61.9 | 51.3 | 71.8 | 10.02 |
-| GPT-6.2 Astra | - | 64.1 | - | - | - | - | 77.2 | 4.00 |
-| GPT-6.2 Sol | - | 60.1 | - | - | - | - | 71.3 | 1.01 |
-| Gemini 4 Hydrogen (xhigh) | 56.4 | 53.5 | 38.9 | 54.3 | 53.1 | 32.7 | - | 3.16 |
-| Gemini 4 Argon | 55.5 | - | 27.6 | 52.9 | 55.0 | 40.7 | 77.5 | 4.97 |
-| GPT-6.1 Terra | 53.3 | 55.6 | - | - | - | - | 60.2 | 0.96 |
-| Claude Haiku 5.5 | 40.0 | 32.8 | 28.9 | 48.4 | 43.8 | 21.5 | 35.4 | 0.41 |
-| Gemini 3.8 Flash | 18.2 | - | - | - | 19.6 | 18.0 | - | - |
-| GPT-6 Luna | 15.2 | 12.6 | 22.7 | - | - | 18.3 | 53.2 | 0.15 |
+| Model | TB 4.1 | AA TB 4.1 | FrontierCode 2.0 | FrontierSWE v2 | Bug Hunt | AA AutomationBench | AA $/task |
+|---|---|---|---|---|---|---|---|
+| Claude Opus 5.6 | - | 73.2 | 57.6 | - | 64.3 | 91.8 | 11.56 |
+| Claude Sonnet 5.6 | - | 62.6 | 52.1 | - | - | 83.4 | 7.89 |
+| Claude Fable 5.2 | 65.8 | 61.6 | 50.2 | 69.9 | 58.0 | 81.3 | 32.63 |
+| Gemini 4 Neon (xhigh) | 61.2 | 65.2 | 46.2 | 62.4 | 60.4 | 89.3 | 7.52 |
+| GPT-6.3 Astra | 68.2 | 66.2 | 44.1 | - | 64.7 | 82.4 | 8.06 |
+| GPT-6.2 Sol | 61.5 | 60.1 | 43.8 | - | 54.7 | 68.9 | 1.14 |
+| Gemini 4 Carbon (high) | 64.6 | 66.2 | 42.6 | 61.2 | 57.3 | 77.5 | 8.80 |
+| Gemini 4 Hydrogen (xhigh) | 56.4 | 55.1 | 38.9 | 53.1 | 32.7 | 85.4 | 3.61 |
+| Gemini Helium (xhigh) | 60.6 | 61.6 | 37.0 | 55.2 | 45.0 | 85.2 | 3.80 |
+| Claude Haiku 5.5 | 40.0 | 33.3 | 28.9 | 43.8 | 21.5 | 45.9 | 2.28 |
+
+No third-party SWE-bench Pro or SWE-sweep score exists for these models; CursorBench 4.0 has none for the new ones.
 
 Tiers this snapshot gives, per CLI:
 
 | Tier | Claude Code | Antigravity | Codex |
 |---|---|---|---|
-| Deep | Opus 5.5 | Gemini 4 Carbon high | GPT-6.2 Astra |
-| Standard | Sonnet 5.5 | Gemini 4 Hydrogen xhigh or high | GPT-6.2 Sol |
-| Fast | Haiku 5.5 | Gemini 3.8 Flash | GPT-6 Luna |
+| Deep | Opus 5.6 | Gemini 4 Neon | GPT-6.3 Astra |
+| Standard | Sonnet 5.6 | Gemini Helium (Hydrogen as reserve) | GPT-6.2 Sol |
+| Fast | Haiku 5.5 | Gemini Helium low | GPT-6 Luna |
 
-- Carbon and Opus 5.5 are level on code: Carbon leads at finding bugs and at agent work, Opus at code a maintainer
-  would merge. Carbon costs about half per task.
-- Sonnet 5.5 is close to Opus and finds more bugs: a good reviewer.
-- Gemini 4 Argon is weak at code (FrontierCode 27.6): agent orchestration only, never a builder.
-- Gemini 3.8 Flash and GPT-6 Luna: mechanical work only, always verified.
-- Antigravity's Orchestrator (Carbon or Argon plans, Hydrogen executes) has no independent result: trial it first.
+- Opus 5.6 leads every comparable score and costs less per task than Opus 5.5 did; Sonnet 5.6 writes code a maintainer
+  would merge better than Opus 5.5 did, at two thirds of Opus 5.6's cost.
+- Fable 5.2 has the best FrontierSWE score but costs about three times Opus 5.6 per task and scores lower elsewhere:
+  an owner's choice for the Maestro, not a default.
+- Neon replaces Carbon at the deep tier: better at code, bugs and agent work, for less.
+- Helium finds more bugs than Hydrogen for about the same cost and is close on code: the standard builder.
+- Gemini 4 Argon is weak at code: agent orchestration only, never a builder. Fast models do mechanical work only,
+  always verified.
+- Antigravity's Orchestrator has no independent result: trial it first.

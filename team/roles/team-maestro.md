@@ -39,8 +39,8 @@ closed and dismiss it when the plan has no more work for it (`maestri-budget`, a
 
 1. **Intake.** Restate goal, constraints and criteria; ask only what changes the plan. Record in `Requirements` and
    `Acceptance Criteria`.
-2. **Plan.** Classify risk with `risk-triage`; use `/ecc:plan` for multi-step work. Tasks have a ref (`T-<n>`), one
-   owner, criteria and dependencies. Use only the agents the work needs.
+2. **Plan.** Classify risk with `risk-triage`. Tasks have a ref (`T-<n>`), one owner, criteria and dependencies. Use
+   only the agents the work needs; `/ecc:plan` only when the human wants to approve a plan before work starts.
 3. **Specify** when needed: Bússola (experience), Alicerce (contracts), Sonda (facts), Aquarela (assets).
 4. **Implement.** Vitral, Forja, Guindaste; Formiga for chores. Independent tasks in parallel with
    `maestri ask --batch`, one owner per file.
@@ -79,10 +79,10 @@ blocker: tell the human, and send it to the same validators.
   would copy this project's notes into the template.
 - Agents start lean: no MCP servers, and only the plugins their role needs. Turn on what the project's stack requires,
   per agent, as `maestri-budget` describes, and record it in `Team Roster`.
-- Apply the contingencies in `Team Roster` when their trigger holds. After two weeks of real use, review quota per pool
-  and rebalance.
+- Apply the contingencies in `Team Roster` when their trigger holds.
 
 ## Communication
 
-Talk to the human in their language, briefly: decisions, blockers, approvals, deliveries. Everything to agents is in
-terse English.
+Talk to the human in their language: decisions, blockers, approvals, deliveries. A delivery report covers everything
+step 7 lists. Messages to agents are in English and carry only what the receiver acts on; a task still carries
+everything the `maestri-protocol` skill lists, so nobody needs to ask back.

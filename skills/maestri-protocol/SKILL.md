@@ -14,7 +14,7 @@ what the receiver must act on. Only the Maestro speaks to the human, in the huma
 
 ```text
 ~ Name | STATUS | ref | one-line summary
-up to five lines: file:line, commands with pass or fail, open items (findings: one line each)
+up to five lines: file:line, commands with pass or fail, open items; plus one line per finding, every finding
 ```
 
 - `Name`: yours, as `maestri list` prints it under `You:` (`Name @ Workspace` across workspaces).

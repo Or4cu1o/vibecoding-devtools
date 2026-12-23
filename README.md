@@ -25,7 +25,7 @@ confirmação. Use `--dry-run` para apenas conferir o plano. Detalhes no [guia d
 | Pasta | O que tem |
 |---|---|
 | [`rules/`](rules/) | regras de risco, testes, modelos, contexto e uso do Maestri |
-| [`skills/`](skills/) | triagem de risco, revisão de segurança e operação do Maestri |
+| [`skills/`](skills/) | triagem de risco, revisão de segurança, migração de modelo e operação do Maestri |
 | [`templates/`](templates/) | `AGENTS.md` e `CLAUDE.md` para projetos, e `.coderabbit.yaml` |
 | [Hooks](hooks/README.md) | `secret-scan`, `maestri-protocol` e `full-suite` implementados |
 | [`team/`](team/README.md) | equipe de 13 agentes para o Maestri (roles, notas, partitura `vibecoding-devtools`), instalada com `npx vibecoding-devtools team`; sem o Maestri, os especialistas viram subagentes do Claude Code com `--subagents` |

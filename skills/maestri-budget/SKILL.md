@@ -15,7 +15,11 @@ from your ledger in between. How to open each screen is in the `maestri-agent-cl
 
 Survey at the start of a session, and when a CLI version, a plan or a model list changes:
 
-1. **CLIs** installed and their versions (`claude --version`, `codex --version`, `agy --version`).
+1. **CLIs** installed and their versions (`claude --version`, `codex --version`, `agy --version`), and this kit: the
+   `version` in `~/.vibecoding-devtools/state.json` against `npm view vibecoding-devtools version`. When npm has a
+   newer one, tell the human in one line and recommend `npx -y vibecoding-devtools@<new> update --yes`, then
+   `team --update-roles` if its release notes ask for it; never update without their OK. Check only here, never between
+   surveys.
 2. **Plans**, read as each `maestri-agent-cli` reference says. No vendor publishes quota sizes: compare plans by the
    pace you measure (section 3), never by price.
 3. **Models** each account offers (Claude Code has no list: its `--model` aliases name the latest). Only a new version
@@ -29,7 +33,7 @@ Survey at the start of a session, and when a CLI version, a plan or a model list
 
 | CLI | Version | Account / plan | Models offered | Read at |
 |---|---|---|---|---|
-| Antigravity | 1.5.10 | Google AI Ultra | Carbon, Argon, Hydrogen, Orchestrator, Flash 3.8 | Mon 10:12 |
+| Antigravity | 1.6.1 | Google AI Ultra | Neon, Carbon, Helium, Hydrogen, Orchestrator | Mon 10:12 |
 ```
 
 **The model map** (the `Team Roster` note, or the project's configuration) lists per agent the model for each CLI, the

@@ -26,25 +26,28 @@ every CLI by the kit installer; they do not repeat them.
 
 | Agent | Role | Launch command |
 |---|---|---|
-| Regente | Team Maestro | preset `Team Maestro` (Maestro on): `claude --model claude-opus-5-5 --effort high --permission-mode auto --add-dir ../../..` |
-| Vitral | Frontend Engineer | `claude --model claude-sonnet-5-5 --effort medium --permission-mode auto --strict-mcp-config --settings <file> --add-dir ../../.. --disallowedTools Agent` |
+| Regente | Team Maestro | preset `Team Maestro` (Maestro on): `claude --model claude-opus-5-6 --effort high --permission-mode auto --add-dir ../../..` |
+| Vitral | Frontend Engineer | `claude --model claude-sonnet-5-6 --effort medium --permission-mode auto --strict-mcp-config --settings <file> --add-dir ../../.. --disallowedTools Agent` |
 | Bússola | UX/UI Designer | same as Vitral, without `--disallowedTools Agent` |
-| Alicerce | Backend Architect | `agy --model gemini-4-carbon-medium --mode auto --add-dir ../../..` |
-| Sentinela | AppSec Auditor | `claude --model claude-opus-5-5 --effort medium --permission-mode auto --strict-mcp-config --settings <file> --add-dir ../../.. --disallowedTools Agent Edit Write NotebookEdit` |
-| Crivo | Code Reviewer | `claude --model claude-sonnet-5-5 --effort medium --permission-mode auto --strict-mcp-config --settings <file> --add-dir ../../.. --disallowedTools Agent Edit Write NotebookEdit` |
-| Guindaste | DevOps Engineer | `agy --model gemini-4-hydrogen-high --mode auto --add-dir ../../..` |
+| Alicerce | Backend Architect | `agy --model gemini-4-neon-medium --mode auto --add-dir ../../..` |
+| Sentinela | AppSec Auditor | `claude --model claude-opus-5-6 --effort medium --permission-mode auto --strict-mcp-config --settings <file> --add-dir ../../.. --disallowedTools Agent Edit Write NotebookEdit` |
+| Crivo | Code Reviewer | `claude --model claude-sonnet-5-6 --effort medium --permission-mode auto --strict-mcp-config --settings <file> --add-dir ../../.. --disallowedTools Agent Edit Write NotebookEdit` |
+| Guindaste | DevOps Engineer | `agy --model gemini-helium-high --mode auto --add-dir ../../..` |
 | Forja | Backend Engineer | same as Guindaste |
-| Ensaio | QA Engineer | `agy --model gemini-4-hydrogen-medium --mode auto --add-dir ../../..` |
+| Ensaio | QA Engineer | `agy --model gemini-helium-medium --mode auto --add-dir ../../..` |
 | Aquarela | Visual Asset Designer | `codex --no-daemon --approve-for-me --disable plugins --disable apps -m gpt-6.2-sol -c model_reasoning_effort=low --add-dir ../../..` |
 | Retina | Visual QA Inspector | same as Ensaio |
 | Sonda | Research Analyst | same as Alicerce |
-| Formiga | Task Runner | `agy --model gemini-3.8-flash-medium --mode accept-edits --add-dir ../../.. --settings <file>` |
+| Formiga | Task Runner | `agy --model gemini-helium-low --mode accept-edits --add-dir ../../.. --settings <file>` |
 
 - Recruits start in `<workspace>/.maestri/roles/<id>/`, so `--add-dir ../../..` always points at the workspace root.
   Every Claude command has it too. It is variadic: keep it before `--disallowedTools` or last. The preset
   `Team Maestro` (its own name, so the kit never creates or changes a generic preset such as `Maestro Opus High`)
   carries it as well; start a Maestro with it from a role folder, since from the workspace root `../../..` points
   three folders above it.
+- To run the Maestro on Claude Fable 5.2 instead (stronger on long autonomous work, about three times the cost per
+  task), set `--model claude-fable-5-2` in that preset with `maestri preset set`. A later `team --update-roles` puts
+  Opus 5.6 back.
 - `<file>` is in `~/.vibecoding-devtools/team/` (a path, quoted if it has spaces), written by `team` from `settings/`:
   `task-runner-limited.json` for Formiga, `<role file name>.json` for a Claude Code specialist (for example
   `frontend-engineer.json`). It is a stable path that does not depend on the npx cache and works in
