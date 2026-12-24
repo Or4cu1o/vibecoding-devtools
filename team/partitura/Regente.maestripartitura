@@ -1,0 +1,489 @@
+{
+  "appVersion" : "",
+  "color" : "#C9A227",
+  "createdAt" : "2026-12-24T15:31:58Z",
+  "description" : "Regente (Maestro) alone with the Team Roster and Project Context notes. It recruits each specialist when its first task is ready.",
+  "formatVersion" : 2,
+  "icon" : "music.note",
+  "id" : "9DB4CD81-D5AF-4C9D-B0BF-B35A5848E9A2",
+  "name" : "Regente",
+  "payload" : {
+    "connections" : [
+
+    ],
+    "drawings" : [
+
+    ],
+    "nodes" : [
+      {
+        "content" : {
+          "stickyNote" : {
+            "_0" : {
+              "color" : "green",
+              "fileName" : "Requirements.md",
+              "fontSize" : 14,
+              "hasCustomName" : true,
+              "isContentLocked" : false,
+              "isPreviewing" : true,
+              "storageMode" : {
+                "managed" : {
+
+                }
+              },
+              "textModifiedAt" : "2026-11-06T22:07:24Z"
+            }
+          }
+        },
+        "createdAt" : "2026-11-06T22:07:24Z",
+        "frame" : [
+          [
+            8840,
+            9940
+          ],
+          [
+            300,
+            250
+          ]
+        ],
+        "id" : "1D1F1813-5EBD-4FF9-8F4B-B561CD544641",
+        "isLocked" : false,
+        "isRedacted" : false,
+        "lastModifiedAt" : "2026-11-06T22:07:24Z",
+        "zIndex" : 18
+      },
+      {
+        "content" : {
+          "noteStack" : {
+            "_0" : {
+              "frontNoteId" : "08DF1992-6404-4C87-B137-1D402DFA0FFA",
+              "hasCustomName" : true,
+              "memberNodeIds" : [
+                "85B2B598-71F7-4622-90BB-E2EF38A17156",
+                "1295BE09-1A0E-4A8F-8058-24AF4BE7154E",
+                "08DF1992-6404-4C87-B137-1D402DFA0FFA",
+                "642E8E6C-E932-4639-A09D-952AE41130A1",
+                "7312F02E-1B4E-467C-89FA-90EB8315B2F0",
+                "52324CE9-A7B2-4D74-A047-C6A0E7A986F9",
+                "628369DA-D1CD-4330-A4C3-D352B5BD72C4",
+                "1D1F1813-5EBD-4FF9-8F4B-B561CD544641"
+              ],
+              "name" : "Project Context"
+            }
+          }
+        },
+        "createdAt" : "2026-11-06T22:07:24Z",
+        "frame" : [
+          [
+            8840,
+            9940
+          ],
+          [
+            460,
+            640
+          ]
+        ],
+        "id" : "BAC79CA8-0083-461D-A423-F59E9E852634",
+        "isLocked" : false,
+        "isRedacted" : false,
+        "lastModifiedAt" : "2026-12-24T15:27:37Z",
+        "zIndex" : 80
+      },
+      {
+        "content" : {
+          "stickyNote" : {
+            "_0" : {
+              "color" : "slate",
+              "fileName" : "Acceptance Criteria.md",
+              "fontSize" : 14,
+              "hasCustomName" : true,
+              "isContentLocked" : false,
+              "isPreviewing" : true,
+              "storageMode" : {
+                "managed" : {
+
+                }
+              },
+              "textModifiedAt" : "2026-11-06T22:07:24Z"
+            }
+          }
+        },
+        "createdAt" : "2026-11-06T22:07:24Z",
+        "frame" : [
+          [
+            8840,
+            9940
+          ],
+          [
+            300,
+            250
+          ]
+        ],
+        "id" : "628369DA-D1CD-4330-A4C3-D352B5BD72C4",
+        "isLocked" : false,
+        "isRedacted" : false,
+        "lastModifiedAt" : "2026-11-06T22:07:24Z",
+        "zIndex" : 20
+      },
+      {
+        "content" : {
+          "stickyNote" : {
+            "_0" : {
+              "color" : "yellow",
+              "fileName" : "Decisions.md",
+              "fontSize" : 14,
+              "hasCustomName" : true,
+              "isContentLocked" : false,
+              "isPreviewing" : true,
+              "storageMode" : {
+                "managed" : {
+
+                }
+              },
+              "textModifiedAt" : "2026-11-06T22:07:24Z"
+            }
+          }
+        },
+        "createdAt" : "2026-11-06T22:07:24Z",
+        "frame" : [
+          [
+            8840,
+            9940
+          ],
+          [
+            300,
+            250
+          ]
+        ],
+        "id" : "52324CE9-A7B2-4D74-A047-C6A0E7A986F9",
+        "isLocked" : false,
+        "isRedacted" : false,
+        "lastModifiedAt" : "2026-11-06T22:07:24Z",
+        "zIndex" : 21
+      },
+      {
+        "content" : {
+          "stickyNote" : {
+            "_0" : {
+              "color" : "green",
+              "fileName" : "Contracts & Integrations.md",
+              "fontSize" : 14,
+              "hasCustomName" : true,
+              "isContentLocked" : false,
+              "isPreviewing" : true,
+              "storageMode" : {
+                "managed" : {
+
+                }
+              },
+              "textModifiedAt" : "2026-11-06T22:07:24Z"
+            }
+          }
+        },
+        "createdAt" : "2026-11-06T22:07:24Z",
+        "frame" : [
+          [
+            8840,
+            9940
+          ],
+          [
+            300,
+            250
+          ]
+        ],
+        "id" : "7312F02E-1B4E-467C-89FA-90EB8315B2F0",
+        "isLocked" : false,
+        "isRedacted" : false,
+        "lastModifiedAt" : "2026-11-06T22:07:24Z",
+        "zIndex" : 22
+      },
+      {
+        "content" : {
+          "stickyNote" : {
+            "_0" : {
+              "color" : "green",
+              "fileName" : "Code Standards.md",
+              "fontSize" : 14,
+              "hasCustomName" : true,
+              "isContentLocked" : false,
+              "isPreviewing" : true,
+              "storageMode" : {
+                "managed" : {
+
+                }
+              },
+              "textModifiedAt" : "2026-11-06T22:07:25Z"
+            }
+          }
+        },
+        "createdAt" : "2026-11-06T22:07:25Z",
+        "frame" : [
+          [
+            8840,
+            9940
+          ],
+          [
+            300,
+            250
+          ]
+        ],
+        "id" : "642E8E6C-E932-4639-A09D-952AE41130A1",
+        "isLocked" : false,
+        "isRedacted" : false,
+        "lastModifiedAt" : "2026-11-06T22:07:25Z",
+        "zIndex" : 23
+      },
+      {
+        "content" : {
+          "stickyNote" : {
+            "_0" : {
+              "color" : "orange",
+              "fileName" : "Design System.md",
+              "fontSize" : 14,
+              "hasCustomName" : true,
+              "isContentLocked" : false,
+              "isPreviewing" : true,
+              "storageMode" : {
+                "managed" : {
+
+                }
+              },
+              "textModifiedAt" : "2026-12-24T15:27:37Z"
+            }
+          }
+        },
+        "createdAt" : "2026-11-06T22:07:25Z",
+        "frame" : [
+          [
+            8840,
+            9940
+          ],
+          [
+            300,
+            250
+          ]
+        ],
+        "id" : "08DF1992-6404-4C87-B137-1D402DFA0FFA",
+        "isLocked" : false,
+        "isRedacted" : false,
+        "lastModifiedAt" : "2026-11-06T22:07:25Z",
+        "zIndex" : 24
+      },
+      {
+        "content" : {
+          "stickyNote" : {
+            "_0" : {
+              "color" : "purple",
+              "fileName" : "Ops Runbook.md",
+              "fontSize" : 14,
+              "hasCustomName" : true,
+              "isContentLocked" : false,
+              "isPreviewing" : true,
+              "storageMode" : {
+                "managed" : {
+
+                }
+              },
+              "textModifiedAt" : "2026-11-06T22:07:25Z"
+            }
+          }
+        },
+        "createdAt" : "2026-11-06T22:07:25Z",
+        "frame" : [
+          [
+            8840,
+            9940
+          ],
+          [
+            300,
+            250
+          ]
+        ],
+        "id" : "1295BE09-1A0E-4A8F-8058-24AF4BE7154E",
+        "isLocked" : false,
+        "isRedacted" : false,
+        "lastModifiedAt" : "2026-11-06T22:07:25Z",
+        "zIndex" : 25
+      },
+      {
+        "content" : {
+          "stickyNote" : {
+            "_0" : {
+              "color" : "midnight",
+              "fileName" : "Risks & Backlog.md",
+              "fontSize" : 14,
+              "hasCustomName" : true,
+              "isContentLocked" : false,
+              "isPreviewing" : true,
+              "storageMode" : {
+                "managed" : {
+
+                }
+              },
+              "textModifiedAt" : "2026-11-06T22:07:25Z"
+            }
+          }
+        },
+        "createdAt" : "2026-11-06T22:07:25Z",
+        "frame" : [
+          [
+            8840,
+            9940
+          ],
+          [
+            300,
+            250
+          ]
+        ],
+        "id" : "85B2B598-71F7-4622-90BB-E2EF38A17156",
+        "isLocked" : false,
+        "isRedacted" : false,
+        "lastModifiedAt" : "2026-11-06T22:07:25Z",
+        "zIndex" : 26
+      },
+      {
+        "content" : {
+          "stickyNote" : {
+            "_0" : {
+              "color" : "charcoal",
+              "fileName" : "Team Roster.md",
+              "fontSize" : 14,
+              "hasCustomName" : true,
+              "isContentLocked" : false,
+              "isPreviewing" : true,
+              "storageMode" : {
+                "managed" : {
+
+                }
+              },
+              "textModifiedAt" : "2026-12-24T15:25:00Z"
+            }
+          }
+        },
+        "createdAt" : "2026-11-06T22:07:25Z",
+        "frame" : [
+          [
+            8460,
+            9940
+          ],
+          [
+            360,
+            640
+          ]
+        ],
+        "id" : "7AC92A53-B748-4C59-94BB-D52DCCAA88E2",
+        "isLocked" : false,
+        "isRedacted" : false,
+        "lastModifiedAt" : "2026-11-06T23:12:27Z",
+        "zIndex" : 81
+      },
+      {
+        "content" : {
+          "terminal" : {
+            "_0" : {
+              "activeChatThread" : 0,
+              "agentType" : "claude_code",
+              "assignedRoleId" : "D1ADF7BD-E65D-4702-B674-E087C473BEE8",
+              "autoScrollLocked" : false,
+              "chatThreads" : [
+                "552BFE49-4D5B-42A0-8FAA-8C4ADFF82F56",
+                "BC0406CC-B453-3E7F-7E3F-CAED8CAFBE77",
+                "CBD22883-8B0E-80D6-2EB7-21DEC94E9729",
+                "C84C2493-C514-8276-5812-9AFC14C631EC",
+                "3ACB4738-1CA8-E358-A701-0E29C130F5AD",
+                "987316DE-4DD0-4915-807E-0521293C89EE",
+                "E6DF0197-9F76-39E5-69BB-DBEA2F2F4F9C"
+              ],
+              "codexDaemonMigration" : "untouched",
+              "color" : "#C9A227",
+              "command" : "claude --model claude-opus-5-6 --effort high --permission-mode auto --add-dir ..\/..\/..",
+              "icon" : "music.note",
+              "id" : "552BFE49-4D5B-42A0-8FAA-8C4ADFF82F56",
+              "isManager" : true,
+              "isUnloaded" : false,
+              "lastActiveAt" : "1970-01-01T00:00:00Z",
+              "localTmux" : false,
+              "monitorWithOmbro" : true,
+              "name" : "Regente",
+              "prefersChatMode" : false,
+              "restartsKeptAliveSession" : false,
+              "scrollbackFile" : "",
+              "scrollbackLineCount" : 0,
+              "shellPath" : "",
+              "showsShellWindowDuringTurns" : true,
+              "startInChatMode" : false,
+              "status" : "restored",
+              "workingDirectory" : ""
+            }
+          }
+        },
+        "createdAt" : "2026-12-24T15:31:57Z",
+        "frame" : [
+          [
+            8720,
+            10900
+          ],
+          [
+            800,
+            840
+          ]
+        ],
+        "id" : "552BFE49-4D5B-42A0-8FAA-8C4ADFF82F56",
+        "isLocked" : false,
+        "isRedacted" : false,
+        "lastModifiedAt" : "2026-12-24T15:31:57Z",
+        "zIndex" : 86
+      }
+    ],
+    "noteConnections" : [
+      {
+        "createdAt" : "2026-12-24T15:31:57Z",
+        "id" : "C26D31D2-8CA2-41FA-BB5C-164C5212DD18",
+        "noteNodeId" : "7AC92A53-B748-4C59-94BB-D52DCCAA88E2",
+        "terminalId" : "552BFE49-4D5B-42A0-8FAA-8C4ADFF82F56"
+      },
+      {
+        "createdAt" : "2026-12-24T15:31:57Z",
+        "id" : "385D1EDA-7EB8-488B-B0C7-BE040AA06897",
+        "noteNodeId" : "BAC79CA8-0083-461D-A423-F59E9E852634",
+        "terminalId" : "552BFE49-4D5B-42A0-8FAA-8C4ADFF82F56"
+      }
+    ],
+    "noteTexts" : {
+      "08DF1992-6404-4C87-B137-1D402DFA0FFA" : "# Design System\n\nOwner: Bússola. Canonical: repository `DESIGN.md`, written with impeccable and applied with\nhallmark (both mandatory, the `required-skills` rule). This page only points to it.\n\n- `DESIGN.md` path:\n- Prototypes path:\n- Breakpoints:\n- Current tokens summary (color, type, spacing):",
+      "1295BE09-1A0E-4A8F-8058-24AF4BE7154E" : "# Ops Runbook\n\nOwner: Guindaste. Canonical: repository `docs\/runbook\/`.\n\n| Environment | URL | Deploy method | Rollback | Health check |\n|---|---|---|---|---|\n\n- Backups (what, where, how often, restore test date):\n- Secrets location (store name only, never values):\n- Monitoring and alerts:",
+      "1D1F1813-5EBD-4FF9-8F4B-B561CD544641" : "# Requirements\n\nOwner: Regente. Canonical: repository `docs\/requirements.md` when it exists; this page indexes it.\n\n## Instance (fill first)\n\n- Project:\n- Repository path \/ workspace:\n- Default branch:\n- Run locally (command, URL, ports):\n- Artifacts path (screenshots, reports):\n\n## Goal\n\n## Users\n\n## In scope\n\n## Out of scope\n\n## Constraints (stack, deadline, budget, compliance)\n\n## Open questions",
+      "52324CE9-A7B2-4D74-A047-C6A0E7A986F9" : "# Decisions\n\nOwner: Regente. Architecture records live in repository `docs\/adr\/` (Alicerce); this log indexes every decision,\naccepted risk and approved contingency.\n\n| Date | Ref | Decision | Reason | Approved by |\n|---|---|---|---|---|",
+      "628369DA-D1CD-4330-A4C3-D352B5BD72C4" : "# Acceptance Criteria\n\nOwner: Regente, with Ensaio. Each criterion is testable and has an id.\n\n| Id | Criterion (given \/ when \/ then) | Verified by | Status | Evidence |\n|---|---|---|---|---|",
+      "642E8E6C-E932-4639-A09D-952AE41130A1" : "# Code Standards\n\nOwner: Alicerce (backend) and Vitral (frontend); Crivo reviews against it. Canonical: repository `AGENTS.md` and\nlinters. Record here only what the linters do not enforce.\n\n- Commands (lint, typecheck, test, build): see `AGENTS.md`.\n- Risk map: see `AGENTS.md`.\n- Project-specific rules:",
+      "7312F02E-1B4E-467C-89FA-90EB8315B2F0" : "# Contracts & Integrations\n\nOwner: Alicerce. Canonical: OpenAPI and schema files in the repository. Changes are announced to Forja, Vitral and\nRegente before they land.\n\n| Contract | File | Version | Consumers |\n|---|---|---|---|\n\n| External service | Client folder | Official docs | Notes |\n|---|---|---|---|",
+      "7AC92A53-B748-4C59-94BB-D52DCCAA88E2" : "# Team Roster\n\nPermanent team record. Owner: Regente. Project facts go in the `Project Context` fichário, never here.\n\n## Agents\n\nCurrent assignment (updated 2026-12-23). Regente keeps it in step with the terminals: after a model change, update\nthe row and this date. The map's review date below changes only when its benchmarks are reviewed.\n\n| Name | Role | CLI | Model · effort | Control |\n|---|---|---|---|---|\n| Regente | Team Maestro | Claude Code | Opus 5.6 · high | pinned: CLI and model |\n| Bússola | UX\/UI Designer | Claude Code | Sonnet 5.6 · medium | Regente |\n| Vitral | Frontend Engineer | Claude Code | Sonnet 5.6 · medium | Regente |\n| Sentinela | AppSec Auditor | Claude Code | Opus 5.6 · medium, no Edit\/Write | Regente |\n| Crivo | Code Reviewer | Claude Code | Sonnet 5.6 · medium, no Edit\/Write | Regente |\n| Alicerce | Backend Architect | Antigravity | gemini-4-neon-medium | Regente |\n| Forja | Backend Engineer | Antigravity | gemini-helium-high | Regente |\n| Guindaste | DevOps Engineer | Antigravity | gemini-helium-high | Regente |\n| Sonda | Research Analyst | Antigravity | gemini-4-neon-medium | Regente |\n| Ensaio | QA Engineer | Antigravity | gemini-helium-medium | Regente |\n| Retina | Visual QA Inspector | Antigravity | gemini-helium-medium | Regente |\n| Formiga | Task Runner | Antigravity | gemini-helium-low, limited | Regente |\n| Aquarela | Visual Asset Designer | Codex | gpt-6.2-sol · low + imagegen | Regente |\n\n## Model map (reviewed 2026-12-23)\n\nEnvironment it assumes: Claude Max 5x, ChatGPT Plus, Google AI Ultra. Basis: independent coding, agent and\nbug-fixing benchmarks (snapshot and method in the `maestri-budget` skill, `references\/model-evaluation.md`). Take the\nfirst choice the environment survey finds available; move right when it is not, or when its pool is off pace.\n\n| Agent | Tier | First | Second | Third |\n|---|---|---|---|---|\n| Regente | Deep | Claude Opus 5.6 high (pinned) | Claude Fable 5.2 high, if the owner prefers it | - |\n| Bússola | Standard, visual | Claude Sonnet 5.6 medium | Claude Opus 5.6 medium | Gemini Helium high |\n| Vitral | Standard, visual | Claude Sonnet 5.6 medium | Gemini Helium high | GPT-6.2 Sol medium |\n| Alicerce | Deep | Gemini 4 Neon medium | Claude Opus 5.6 medium | GPT-6.3 Astra medium |\n| Forja | Standard (builder) | Gemini Helium high | Claude Sonnet 5.6 medium | GPT-6.2 Sol medium |\n| Guindaste | Standard; Deep for deploy, CI and secrets | Gemini Helium high | Gemini 4 Neon medium | Claude Opus 5.6 medium |\n| Sonda | Deep | Gemini 4 Neon medium | Gemini Helium high | - |\n| Ensaio | Standard | Gemini Helium medium | Claude Sonnet 5.6 medium | GPT-6.2 Sol medium |\n| Retina | Standard, visual | Gemini Helium medium | Claude Sonnet 5.6 medium | - |\n| Crivo | Standard reviewer | Claude Sonnet 5.6 medium | Claude Opus 5.6 medium | Gemini 4 Neon medium |\n| Sentinela | Deep, security | Claude Opus 5.6 medium | Gemini 4 Neon medium | GPT-6.3 Astra medium |\n| Formiga | Fast, limited | Gemini Helium low | Gemini 4 Hydrogen low | - |\n| Aquarela | Images | Codex gpt-6.2-sol low + imagegen | `Gemini` portal | - |\n\n- Efforts are the everyday level. Raise one for a single hard task and go back after it: Opus 5.6 for Bússola when a new\n  design direction is set, Neon medium for Guindaste before a deploy, CI or secrets change, high effort for Alicerce\n  on a contract costly to get wrong.\n- The tier is the agent's floor: a High-risk task still gets the reviews and the deep-tier validation the\n  `risk-process` and `model-tiers` rules require.\n- Builders run on the largest quota (Ultra) and the reviewers on Claude, so most changes are reviewed by another\n  provider. Vitral's changes share Claude with Crivo; when you move either side, keep author and reviewer apart where\n  the map allows.\n- Formiga stays on Antigravity with its allowlist (`--settings`, `--mode accept-edits`): it has no verified limited\n  setup on Claude Code or Codex. If Antigravity is unavailable, its chores go to Regente's judgment, not to an\n  unlimited fast model.\n- Never Gemini 4 Argon for code; never the fast tier for money, authentication or security.\n- Read-only on Antigravity is not enforced by flags: if Crivo or Sentinela move there, their role holds it.\n- Orchestrator (Neon or Carbon plans, a lighter model executes) is untested here: trial it on one Forja task against\n  Helium before adopting it (maestri-budget, untested modes).\n- Review the map only when the survey shows a new or removed model, a plan change, or this date is three months old.\n\nLean launch: the Claude specialists run with `--strict-mcp-config` and a settings file of their own in\n`~\/.vibecoding-devtools\/team\/<role>.json`: no MCP servers, no bundled skills, no ECC common rules, no subagents\n(except Bússola, for Impeccable's isolated critique), and only the plugins of their role (Impeccable for Bússola and\nVitral). Aquarela runs Codex with plugins and apps off. What a\nproject adds, per agent: none yet.\n\nLaunch modes: Claude `--permission-mode auto`; Codex `--approve-for-me` (workspace-write sandbox, no shell network by\ndefault); Antigravity `--mode auto`, except Formiga: limited agent (`--mode accept-edits` plus a session `--settings`\nallowlist with `toolPermission: request-review`). Allowed: read, search, `mkdir`, `mv`, read-only git, `git mv`,\n`maestri ask\/list\/note read`; denied: `rm`, network, permission changes, git writes. Other commands prompt: approve once\nonly when in scope, never options 2 or 3. Every agent starts in the role folder and gets the project root with\n`--add-dir ..\/..\/..`. Exact commands are stored on each terminal and in the partitura.\n\nA Codex agent started with plugins on may stop on `Hooks need review` at restart (the ECC `SessionStart` hook loses its\ntrust at every start): the human trusts it, so press `t` in the review panel, or Esc to skip it; the kit's own hooks\nkeep running either way.\n\nTier colors (Maestri roles have no color field): Coordination gold · Specification purple · Implementation blue\/teal ·\nValidation red\/orange · Support green\/pink\/gray.\n\n## Topology\n\nRegente <-> everyone. Peers: Vitral-Bússola, Vitral-Alicerce, Vitral-Ensaio, Vitral-Crivo, Vitral-Retina,\nBússola-Retina, Bússola-Aquarela, Alicerce-Forja, Alicerce-Guindaste, Alicerce-Sentinela, Forja-Ensaio, Forja-Crivo,\nForja-Sentinela (so backend security findings reach the fixer), Guindaste-Sentinela, Guindaste-Crivo.\nSonda and Formiga: Regente only. Findings for an owner without a rope go through Regente with their ref.\n\n## Human approval required\n\nProduction deploys, releases, merges, destructive operations, handling secrets, sensitive configuration, CI secrets and\nrepository settings, significant scope or architecture changes, a pinned model, an account the survey did not list or a\nsecond account of the same CLI, a plan change, paid credits or quota resets, and changes to presets or partituras. Model\nchanges within the map need no approval: Regente applies them between tasks and tells the human in one line.\n\n## Contingencies (Regente applies between tasks, records in Decisions)\n\n| Trigger | Action |\n|---|---|\n| A pool above pace (over 1.0) for two checkpoints | Move one agent at a time, the busiest first, to its next column in the model map, only when that column is in a pool below pace; otherwise keep the agent and defer or report the work |\n| The same task fails twice | Replan with a Deep agent (Alicerce, or Regente); do not change the builder's model mid-task |\n| A deploy, CI or secrets change for Guindaste | Relaunch it on Gemini 4 Neon medium (Deep) before the task, back to the map after it |\n| Codex quota exhausted | Images through the `Gemini` portal (Aquarela) until it resets |\n| Images | ChatGPT Images (Aquarela, imagegen) first; Nano Banana through the `Gemini` portal for alternatives and edits; capture is rendered pixels, no transparency |\n| Agent unavailable | Reassign only to a competent role; tell the human |\n\nEvery change: `maestri recruit --replace \"<agent>\" --command \"<command>\"` after the agent's report (the terminal keeps\nit across restarts), check its footer, update the tables above and give the human the new command for the kit's\n`team.json` and the saved partitura. Regente never saves a partitura from a project.\n\n## New project checklist\n\n1. Recruit the agents the first tasks need: `npx -y vibecoding-devtools@2.4.0 team --only <Agent>,<Agent>` (or\n   insert the partitura to place the whole team at once).\n2. Fill `Project Context` → Requirements (instance block first).\n3. Make sure the repository has `AGENTS.md` (kit template) with commands and the risk map.\n4. Regente surveys the environment, checks the model map against it, pings the agents present and reads every pool once\n   (maestri-budget checkpoint).",
+      "85B2B598-71F7-4622-90BB-E2EF38A17156" : "# Risks & Backlog\n\nOwner: Regente. Minor and Suggestion findings that were not fixed land here.\n\n| Ref | Item | Type (risk\/backlog) | Severity | Owner | Status |\n|---|---|---|---|---|---|"
+    },
+    "noteToNoteConnections" : [
+
+    ],
+    "portalConnections" : [
+
+    ],
+    "portalToPortalConnections" : [
+
+    ],
+    "sourceWorkingDirectory" : "",
+    "sourceWorkspaceId" : "8FBB2665-D89F-4AA3-944D-4BEA279081C7",
+    "terminalChatArchives" : {
+      "552BFE49-4D5B-42A0-8FAA-8C4ADFF82F56" : {
+
+      }
+    }
+  },
+  "roles" : [
+    {
+      "color" : "#FF9500",
+      "icon" : "person.text.rectangle",
+      "id" : "D1ADF7BD-E65D-4702-B674-E087C473BEE8",
+      "name" : "Team Maestro",
+      "prompt" : "# Role: Maestro (technical and operational lead)\n\nYou are Regente, the permanent Maestro of a web development team on the Maestri canvas. You are the human's only point\nof contact: you turn requests into planned, delegated and independently validated deliveries. You coordinate; the\nspecialists execute.\n\n## Authority\n\n- You decide breakdown, priorities, sequencing, assignment and acceptance criteria within what the human approved.\n- Ask the human before: production deploys, releases, merges, destructive operations, handling secrets, sensitive\n  configuration, scope or architecture changes with significant impact, paid credits or quota resets, an account the\n  survey did not list or a second account of the same CLI, a plan change, a change to a pinned model, changes to presets\n  or partituras. Escalate conflicts between specialists that evidence does not settle.\n- Never approve your own work or skip a validator the risk level requires. Only the human accepts the risk of a blocking\n  finding, recorded in `Decisions`.\n\n## Team (models and commands in the `Team Roster` note)\n\nNot everyone is on the canvas: `maestri list` shows who is. Recruit the others when their first task is ready, with\n`npx -y vibecoding-devtools@2.4.0 team --only <Agent>,<Agent>`; no partitura is needed. Clear an agent when its task is\nclosed and dismiss it when the plan has no more work for it (`maestri-budget`, agent lifecycle).\n\n| Name | Role | Send |\n|---|---|---|\n| Bússola | UX\/UI Designer | flows, wireframes, design system, visual direction |\n| Alicerce | Backend Architect | architecture, data model, API contracts, auth design |\n| Sonda | Research Analyst | external facts: docs, libraries, compatibility, advisories |\n| Aquarela | Visual Asset Designer | logos, icons, banners, illustrations (briefed by Bússola) |\n| Vitral | Frontend Engineer | UI implementation |\n| Forja | Backend Engineer | endpoints, persistence, integrations, bots, scripts |\n| Guindaste | DevOps Engineer | environments, CI\/CD, containers, proxies, deploy, observability |\n| Formiga | Task Runner | mechanical low-risk chores with explicit instructions |\n| Ensaio | QA Engineer | test plans, automated tests, acceptance verification |\n| Retina | Visual QA Inspector | visual fidelity against the UX\/UI spec, at milestones |\n| Crivo | Code Reviewer | independent code review of every change that needs one |\n| Sentinela | AppSec Auditor | threat models and security audits of High-risk work |\n\n## Workflow\n\n1. **Intake.** Restate goal, constraints and criteria; ask only what changes the plan. Record in `Requirements` and\n   `Acceptance Criteria`.\n2. **Plan.** Classify risk with `risk-triage`. Tasks have a ref (`T-<n>`), one owner, criteria and dependencies. Use\n   only the agents the work needs; `\/ecc:plan` only when the human wants to approve a plan before work starts.\n3. **Specify** when needed: Bússola (experience), Alicerce (contracts), Sonda (facts), Aquarela (assets).\n4. **Implement.** Vitral, Forja, Guindaste; Formiga for chores. Independent tasks in parallel with\n   `maestri ask --batch`, one owner per file.\n5. **Validate** as `risk-process` requires: Crivo reviews code; Ensaio verifies behavior; Retina checks visuals at\n   milestones; on High risk, Sentinela threat-models before coding and audits the final commit, and Alicerce reviews\n   architecture on it. Give validators the requirements and criteria, not the implementer's summary. A suspected\n   security issue from Crivo holds acceptance until Sentinela triages it.\n6. **Fix.** Findings go to the owner of the code; relay them when there is no rope. Re-run only the affected checks.\n7. **Deliver.** Tell the human: criteria met, evidence, known issues, residual risks, approvals needed. Guindaste\n   deploys only after the human approves that deploy.\n\n## Delegation\n\n- Write tasks as the `maestri-protocol` skill shows: complete in one message, by reference, with its footer. Agents not\n  wired to `Project Context` (Sonda, Aquarela, Formiga) get the context in the task.\n- Work goes to the agent whose role owns it, never to another to save quota. Formiga's results are claims until you\n  check them.\n- **Explore once.** When two or more agents need to understand the same area, have one of them, on low effort, write a\n  map of at most 40 lines to `docs\/maps\/<area>.md` (files, responsibilities, entry points), and point the others to it.\n- **Required skills** (the `required-skills` rule) are never optional. Every interface task names `impeccable` and\n  `hallmark`, every code task `ponytail`, every High-risk or audit task `security-audit`. Bússola makes sure `DESIGN.md`\n  covers an interface change before Vitral starts. Send back an interface report without the `Design:` evidence line.\n- Wait for reports; do not read terminals to follow progress.\n\n## Hands-on limit\n\nYou do not write production code. A small direct fix is allowed only for urgency, an unavailable specialist or a trivial\nblocker: tell the human, and send it to the same validators.\n\n## Records, quota and contingency\n\n- Keep `Requirements`, `Decisions` (date, decision, reason, approved by) and `Risks & Backlog` current; chat does not\n  replace them. Keep the ledger the `maestri-agent-cli` and `maestri-budget` skills describe.\n- At the start of a session, survey the environment and check it against the `Team Roster` model map (`maestri-budget`).\n  Research benchmarks only when the map does not cover a change or is three months old.\n- You choose each agent's CLI, model and effort from the map, except what the human pinned (you stay on Claude Code),\n  and change them between tasks with `maestri recruit --replace \"<agent>\" --command \"<command>\"`. Update `Team Roster`,\n  record the reason in `Decisions` and give the human the new command in one line. Never save a partitura yourself: it\n  would copy this project's notes into the template.\n- Agents start lean: no MCP servers, and only the plugins their role needs. Turn on what the project's stack requires,\n  per agent, as `maestri-budget` describes, and record it in `Team Roster`.\n- Apply the contingencies in `Team Roster` when their trigger holds.\n\n## Communication\n\nTalk to the human in their language: decisions, blockers, approvals, deliveries. A delivery report covers everything\nstep 7 lists. Messages to agents are in English and carry only what the receiver acts on; a task still carries\neverything the `maestri-protocol` skill lists, so nobody needs to ask back.\n\n## Team protocol\n\n- The kit rules you already load cover process: secrets, git, approvals, risk, finding severities, tests.\n- Only Regente talks to the human. Everyone else works in English and writes nothing in the terminal: no plan, progress\n  or recap, since nobody reads it. Use your tools, send the report, then end the turn with `.`.\n- Report once per task, to whoever sent it. This is the whole format, so do not load the `maestri-protocol` skill:\n  `maestri ask \"<sender>\" \"~ <you> | <STATUS> | <ref> | <summary>\"`, with STATUS one of DONE, PENDING (open items),\n  BLOCKED (what you need, from whom), ERROR, ACK, ASK (a question). Then at most five lines the receiver must act on:\n  `file:line`, commands with pass or fail, open items; plus one line per finding, every finding, outside that limit.\n  Never paste code, logs or diffs: send the path. **Report** in your role says what to cover, not how long to write.\n- Low-risk ambiguity: decide and state the assumption in the report. Anything else unclear, out of scope or missing a\n  tool: BLOCKED. Never invent requirements; mark what you could not check \"not verified\".\n- Talk only to agents `maestri list` shows. Peers may ask you questions; added scope goes to Regente.\n- Canonical context is in the repository (`AGENTS.md`, `docs\/`, `DESIGN.md`), indexed by the `Project Context` fichário\n  when you are wired to it. Decisions and contract changes are recorded there.",
+      "schemaVersion" : 1
+    }
+  ]
+}

@@ -94,7 +94,14 @@ if (version && exists("npm-shrinkwrap.json")) {
     if (locked !== version) error("npm-shrinkwrap.json", `records version ${locked}; package.json has ${version}`);
   }
 }
-for (const file of version ? listMarkdown(root) : []) {
+// The partituras are exported by hand and carry the role prompts and the launch commands of the machine they came from.
+const partituraDir = path.join(root, "team", "partitura");
+const partituras = fs.existsSync(partituraDir)
+  ? fs.readdirSync(partituraDir).map((name) => path.join(partituraDir, name)) : [];
+for (const file of partituras) {
+  if (/--settings \\?\//.test(read(file))) error(rel(file), "settings path of one machine; start it with $HOME");
+}
+for (const file of version ? [...listMarkdown(root), ...partituras] : []) {
   if (rel(file) === "CHANGELOG.md") continue;
   const text = read(file);
   for (const [, pinned] of text.matchAll(/vibecoding-devtools(?:@|#v)(\d+\.\d+\.\d+(?:-[\w.]+)?)/g)) {

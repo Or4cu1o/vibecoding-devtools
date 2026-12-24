@@ -113,7 +113,7 @@ it across restarts), check its footer, update the tables above and give the huma
 
 ## New project checklist
 
-1. Recruit the agents the first tasks need: `npx -y vibecoding-devtools@2.3.0 team --only <Agent>,<Agent>` (or
+1. Recruit the agents the first tasks need: `npx -y vibecoding-devtools@2.4.0 team --only <Agent>,<Agent>` (or
    insert the partitura to place the whole team at once).
 2. Fill `Project Context` → Requirements (instance block first).
 3. Make sure the repository has `AGENTS.md` (kit template) with commands and the risk map.

@@ -2,7 +2,7 @@
 
 A permanent multi-agent team for the Maestri canvas: one Maestro and twelve specialists for web apps, APIs,
 automations, bots and services. This folder is the versioned source of the team. Maestri holds the live copy as global
-roles and the global partitura `vibecoding-devtools`.
+roles and the global partituras `vibecoding-devtools` (the whole team) and `Regente` (the Maestro alone).
 
 ## Layout
 
@@ -16,7 +16,8 @@ roles and the global partitura `vibecoding-devtools`.
 | `subagents.json`, `roles/_subagent-protocol.md` | The specialists as Claude Code subagents: name, model, tools, when to use, and the block appended to each role |
 | `settings/claude-agent.json` | Lean session settings of the Claude Code specialists; installed per agent as `~/.vibecoding-devtools/team/<role>.json` |
 | `settings/task-runner-limited.json` | Antigravity session allowlist for the Task Runner; installed as a file in `~/.vibecoding-devtools/team/` |
-| `partitura/vibecoding-devtools.maestripartitura` | Export of the partitura from the Maestri app: roles, commands, notes, portal, ropes |
+| `partitura/vibecoding-devtools.maestripartitura` | The whole team, exported from the Maestri app: roles, commands, notes, portal, ropes |
+| `partitura/Regente.maestripartitura` | Regente alone with the notes, exported the same way; it recruits the others with `team --only` |
 
 The prompts rely on the kit rules (`base`, `risk-process`, `testing`, `maestri-messaging`) and the
 `maestri-protocol`, `risk-triage`, `security-surfaces`, `maestri-agent-cli` and `maestri-budget` skills, installed for
@@ -133,11 +134,11 @@ skips what exists (roles, preset, settings file, agents, notes, portal, partitur
 rope prints `already connected` and exits 0, and the rest is created. A conflict or a missing prerequisite still stops
 before any change.
 
-Without the CLI, import `partitura/vibecoding-devtools.maestripartitura` in the Maestri app. The file carries the 13
-role prompts with the team protocol, the launch commands, the notes and the portal, built from `roles/`, `notes/` and
-`team.json`; it holds no chat history. The file is exported by hand and still dates from kit 2.0: after importing it,
-run `team --update-roles` and apply the launch commands of the table above as "Update" describes. The `team` command
-always uses the current ones.
+Without the CLI, import a file of `partitura/` in the Maestri app. `Regente.maestripartitura` is the lighter start: it
+opens one agent, and Regente recruits each specialist from the installed roles, so run `team --roles-only` once where
+the CLIs run. `vibecoding-devtools.maestripartitura` opens the 13 agents at once; the Claude specialists and Formiga
+only start after a full `team` run wrote their settings files to `~/.vibecoding-devtools/team/`. Both carry the role
+prompts, the launch commands and the notes, without chat history. The `team` command always uses the current ones.
 
 ## Check
 
@@ -154,11 +155,12 @@ After an install, as the Maestro (Regente) or the installer:
 
 ## Use in a project
 
-Start Regente with the `Team Maestro` preset and role, and let it recruit with `team --only` what the work needs. To
-place the whole team at once instead, insert the partitura, from the Maestri palette or as a Maestro:
+Insert the partitura `Regente`, from the Maestri palette or as a Maestro, and let it recruit with `team --only` what
+the work needs. Without it, start a terminal with the `Team Maestro` preset and role. To place the whole team at once,
+insert `vibecoding-devtools` instead:
 
 ```bash
-maestri partitura insert "vibecoding-devtools"
+maestri partitura insert "Regente"
 ```
 
 Then fill the instance block of `Requirements` with Regente. The portal keeps the browser session of the computer
@@ -175,7 +177,8 @@ Agents already recruited keep the command they were launched with (the preset co
 To apply a changed command, run `maestri recruit --replace "<agent>" --command "<command>"` for that agent between
 tasks, with the command from the table above and the path of the agent's settings file. Save the partitura again
 with `maestri partitura update "vibecoding-devtools" <agents> --without-me` when agents, ropes or notes change, then
-export it again from the Maestri app over `partitura/vibecoding-devtools.maestripartitura`. Save and export only from a
+export it again from the Maestri app over its file in `partitura/`, and the same for `Regente`. In the file, start each
+`--settings` path with `$HOME`, since the export carries the home folder of its machine. Save and export only from a
 canvas that holds the team with the kit's notes (`Team Roster` matching `notes/team-roster.md`, blank `Project Context`
 pages), never from a project's canvas: the partitura stores the note text.
 

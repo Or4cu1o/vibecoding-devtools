@@ -5,6 +5,19 @@ Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-12-24
+
+### Added
+
+- Partitura `Regente` (`team/partitura/Regente.maestripartitura`): the Maestro alone with the `Team Roster` and `Project
+  Context` notes. It opens one agent, and Regente recruits each specialist when its first task is ready.
+
+### Changed
+
+- `vibecoding-devtools.maestripartitura` exported again with the current models, prompts and notes; it dated from 2.0.
+  Its settings paths start with `$HOME`, so they work outside the machine that exported it.
+- `validate-kit` checks the partitura files: the pinned kit version and settings paths tied to one machine.
+
 ## [2.3.0] - 2026-12-24
 
 ### Added
