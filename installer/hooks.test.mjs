@@ -32,7 +32,7 @@ test('Hook plans keep project runtimes and all CLI registrations inside the repo
   for (const scope of ['global', 'project']) {
     const actions = buildPlan(choices({ scope }), {}, env);
     const scripts = actions.filter((a) => a.description.startsWith('Kit hook script:'));
-    assert.equal(scripts.length, 5);
+    assert.equal(scripts.length, 6);
     assert.equal(new Set(scripts.map((a) => a.destination)).size, scripts.length);
     const root = scope === 'project' ? env.project : env.home;
     const runtime = path.join(root, '.vibecoding-devtools', 'hooks');
@@ -84,11 +84,11 @@ test('Hook installation copies runtime scripts and helpers without tests or docu
   const env = environment(t);
   const actions = env.actions().filter((a) => a.type === 'copy');
   assert.deepEqual(actions.map((a) => path.relative(path.join(kit, 'hooks'), a.source).replace(/\\/g, '/')),
-    ['full-suite.mjs', 'maestri-protocol.mjs', 'secret-scan.mjs', 'update-check.mjs', 'lib/io.mjs']);
+    ['full-suite.mjs', 'maestri-protocol.mjs', 'required-skills.mjs', 'secret-scan.mjs', 'update-check.mjs', 'lib/io.mjs']);
   assert.equal(execute(actions, env).ok, true);
   const installed = path.join(env.home, '.vibecoding-devtools', 'hooks');
-  assert.deepEqual(fs.readdirSync(installed).sort(), ['full-suite.mjs', 'lib', 'maestri-protocol.mjs', 'secret-scan.mjs',
-    'update-check.mjs']);
+  assert.deepEqual(fs.readdirSync(installed).sort(), ['full-suite.mjs', 'lib', 'maestri-protocol.mjs', 'required-skills.mjs',
+    'secret-scan.mjs', 'update-check.mjs']);
   assert.deepEqual(fs.readdirSync(path.join(installed, 'lib')), ['io.mjs']);
   for (const action of actions) assert.deepEqual(fs.readFileSync(action.destination), fs.readFileSync(action.source));
 });
@@ -331,8 +331,8 @@ for (const legacyScope of ['home', 'T-51']) {
         clis: selection.clis.map((id) => ({ id, state: 'ok' })),
         project: { inRepository: true, root: env.project, stacks: [] } }),
       planBuilder: (selected, detection, paths) => hookActions(selected, paths) };
-    // Antigravity does not register the version check, so nothing holds that script.
-    const scripts = legacy.filter((action) => action.type === 'copy' && !action.source.endsWith('update-check.mjs'));
+    // Antigravity registers neither Claude Code check, so nothing holds those scripts.
+    const scripts = legacy.filter((action) => action.type === 'copy' && !/(?:update-check|required-skills)\.mjs$/.test(action.source));
     const retained = () => {
       assert.equal(fs.readFileSync(agy.destination, 'utf8'), modified);
       for (const script of scripts) {
@@ -378,7 +378,7 @@ test('Project JSON merges preserve conflicts and edited project files on update 
     assert.match(fs.readFileSync(action.destination, 'utf8'), /"timeout": 99/);
   }
   assert.equal(fs.readFileSync(script.destination, 'utf8'), 'locally edited runtime\n');
-  assert.equal(readState(env).items.length, 8);
+  assert.equal(readState(env).items.length, 9);
 });
 
 test('Unreadable hook JSON keeps tracked scripts and helpers on update and uninstall (T-60)', (t) => {
@@ -473,7 +473,7 @@ test('Maestri selection updates only owned hooks and repeated plans become ident
   assert.equal(execute(env.actions(), env).ok, true);
   for (const action of registrations(env.actions())) {
     assert.doesNotMatch(fs.readFileSync(action.destination, 'utf8'), /maestri-protocol/);
-    assert.equal(jsonMergeSnapshot(fs.readFileSync(action.destination), action).count, action.cli === 'claude' ? 3 : 2);
+    assert.equal(jsonMergeSnapshot(fs.readFileSync(action.destination), action).count, action.cli === 'claude' ? 4 : 2);
   }
   assert.equal(uninstall(env).ok, true);
   for (const action of registrations(env.actions())) assert.equal(fs.existsSync(action.destination), false);
@@ -648,7 +648,7 @@ test('Update adds full-suite to legacy installs, keeps it on repeat and uninstal
   assert.ok(readState(env).items.some((item) => item.type === 'copy' && item.destination === runtime));
   for (const action of registrations(env.actions())) {
     assert.match(fs.readFileSync(action.destination, 'utf8'), /full-suite\.mjs/);
-    assert.equal(jsonMergeSnapshot(fs.readFileSync(action.destination), action).count, action.cli === 'claude' ? 3 : 2);
+    assert.equal(jsonMergeSnapshot(fs.readFileSync(action.destination), action).count, action.cli === 'claude' ? 4 : 2);
     if (action.cli === 'agy') assert.equal(json(action.destination)['vibecoding-full-suite'].enabled, true);
   }
   output.length = 0;
@@ -694,11 +694,19 @@ test('Update adds the version check to an install without SessionStart and unins
     assert.equal(groups.at(-1).matcher, 'startup|clear');
     assert.match(groups.at(-1).hooks[0].command, /update-check\.mjs"$/);
     assert.equal(groups.at(-1).hooks[0].timeout, 5);
-    assert.equal(json(destination).hooks.PreToolUse.length, 2);
+    assert.equal(json(destination).hooks.PreToolUse.length, 3);
     assert.equal(registrations(execute(actions, env).actions)[0].status, 'same');
     assert.equal(uninstall(env).ok, true);
     assert.equal(fs.existsSync(destination) ? fs.readFileSync(destination, 'utf8') : null, original);
   }
+});
+
+test('Only Claude Code registers the required-skills check, on its editing tools', (t) => {
+  const env = environment(t);
+  const matchers = (action) => (Array.isArray(action.entries) ? action.entries : [])
+    .filter((group) => /required-skills/.test(group.hooks[0].command)).map((group) => group.matcher);
+  assert.deepEqual(registrations(env.actions()).map((action) => [action.cli, matchers(action)]),
+    [['agy', []], ['claude', ['Edit|Write|NotebookEdit']], ['codex', []]]);
 });
 
 test('Only Claude Code registers the version check, in both scopes', (t) => {

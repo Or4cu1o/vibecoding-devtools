@@ -4,8 +4,14 @@ Kit de rules, skills, hooks e modelos para desenvolvimento com IA em Claude Code
 acompanha o risco: trocar um ícone leva minutos; mexer com dinheiro, contas ou segredos recebe contrato, testing e
 revisões.
 
-O kit integra o [ECC](https://github.com/affaan-m/ECC) e o [Impeccable](https://github.com/pbakaus/impeccable),
-instalados das fontes oficiais.
+O kit integra o [ECC](https://github.com/affaan-m/ECC) e o [Impeccable](https://github.com/pbakaus/impeccable), e
+instala as skills que as rules tornam obrigatórias, tudo das fontes oficiais e em versões fixadas:
+
+| Trabalho | Skills obrigatórias |
+|---|---|
+| Interface e design | Impeccable e [Hallmark](https://github.com/Nutlope/hallmark) |
+| Código | [Ponytail](https://github.com/DietrichGebert/ponytail) |
+| Risco alto e auditorias de segurança | [security-audit](https://github.com/cloudflare/security-audit-skill), da Cloudflare |
 
 ## Instalação
 
@@ -27,13 +33,14 @@ confirmação. Use `--dry-run` para apenas conferir o plano. Detalhes no [guia d
 | [`rules/`](rules/) | regras de risco, testes, modelos, contexto e uso do Maestri |
 | [`skills/`](skills/) | triagem de risco, revisão de segurança, migração de modelo e operação do Maestri |
 | [`templates/`](templates/) | `AGENTS.md` e `CLAUDE.md` para projetos, e `.coderabbit.yaml` |
-| [Hooks](hooks/README.md) | `secret-scan`, `maestri-protocol`, `full-suite` e `update-check` (aviso de versão nova) |
+| [Hooks](hooks/README.md) | `secret-scan`, `maestri-protocol`, `full-suite`, `required-skills` e `update-check` (aviso de versão nova) |
 | [`team/`](team/README.md) | equipe de 13 agentes para o Maestri (roles, notas, partitura `vibecoding-devtools`), instalada com `npx vibecoding-devtools team`; sem o Maestri, os especialistas viram subagentes do Claude Code com `--subagents` |
 | [`docs/`](docs/) | instalação, compatibilidade, Maestri em máquina remota e justificativas das regras |
 
 O `secret-scan` verifica segredos com gitleaks antes de commits. O `maestri-protocol` valida mensagens e exige o pacote
 Maestri. O `full-suite` aplica um bloqueio contornável a suítes completas em repositórios com CI; para uma execução
-intencional, inclua `VIBECODING_FULL_SUITE=1` no comando.
+intencional, inclua `VIBECODING_FULL_SUITE=1` no comando. O `required-skills` nega, no Claude Code, a edição de um
+arquivo enquanto as skills obrigatórias para ele não estiverem carregadas.
 
 No escopo de projeto, os hooks são copiados para `.vibecoding-devtools/hooks/` dentro do repositório e registrados nos
 arquivos de projeto de cada CLI. Versione esses arquivos para toda a equipe receber os hooks. No Codex, cada pessoa

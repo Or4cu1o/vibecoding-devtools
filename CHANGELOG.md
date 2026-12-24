@@ -5,6 +5,25 @@ Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https
 
 ## [Unreleased]
 
+### Added
+
+- `required-skills` rule: Impeccable and Hallmark are mandatory for every interface or design task, Ponytail for code,
+  and Cloudflare's security audit for High-risk work and audits, with no exception for small changes. `DESIGN.md` comes
+  first, written with Impeccable, and interface reports carry a `Design:` evidence line. Bússola, Vitral, Retina,
+  Sentinela, Regente and the agents that touch code have it in their prompts.
+- The installer fetches Hallmark, Ponytail and the security audit from their official repositories, pinned by full
+  commit, and copies them to the skills folder of every selected CLI, tracked like the kit's own skills.
+- `required-skills` hook (Claude Code): denies an edit until the skills its file needs are loaded in the session.
+
+### Changed
+
+- Impeccable 4.13.20 (was 4.8.0), now installed by default on the CLIs in `--clis`; `--impeccable none` leaves it out.
+
+### Fixed
+
+- `update` now updates Impeccable. Older skills on Codex and Antigravity counted as identical, and a Claude Code plugin
+  installed by the kit stayed on the tag of its first installation.
+
 ## [2.2.0] - 2026-12-23
 
 ### Added

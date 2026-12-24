@@ -59,7 +59,8 @@ export function choicesFromFlags(flags, detection, saved) {
   if (!['global', 'project'].includes(scope)) throw new Error('Scope must be global or project');
   if (scope === 'project' && (!detection.project?.inRepository || !detection.project.root)) throw new Error('Project scope requires a git repository');
   const eccClis = uniqueList(flags.ecc ?? flags['ecc-clis'] ?? '', ['claude', 'codex'], 'ECC CLI');
-  const impeccableClis = uniqueList(flags.impeccable ?? flags['impeccable-clis'] ?? '', CLIS, 'Impeccable CLI');
+  // The required-skills rule stops interface work without Impeccable, so it goes with the kit unless declined.
+  const impeccableClis = uniqueList(flags.impeccable ?? flags['impeccable-clis'] ?? targets.join(','), CLIS, 'Impeccable CLI');
   if (flags.subagents && !targets.includes('claude')) throw new Error('--subagents requires claude in --clis');
   const stacksFlag = flags['ecc-stacks'] ?? flags.stacks;
   const stacks = stacksFlag === undefined ? (scope === 'project' && eccClis.length ? detection.project.stacks ?? [] : []) : uniqueList(stacksFlag, STACKS, 'ECC package');
@@ -107,7 +108,7 @@ export async function panel(detection, { prompts = clack } = {}) {
     hooks = await ask('confirm', { message: 'Enable ECC hooks?', initialValue: false });
     if (scope === 'project') stacks = await ask('multiselect', { message: 'ECC stack rule packages', options: STACKS.map((value) => ({ value, label: value })), initialValues: (detection.project.stacks ?? []).filter((s) => STACKS.includes(s)), required: false });
   }
-  const impeccableClis = await ask('multiselect', { message: 'Which CLIs should receive Impeccable?', options: offered, initialValues: [], required: false });
+  const impeccableClis = await ask('multiselect', { message: 'Which CLIs should receive Impeccable? The kit requires it for interface work', options: offered, initialValues: clis, required: false });
   const impeccableHooks = impeccableClis.length ? await ask('confirm', { message: 'Enable Impeccable hooks?', initialValue: false }) : false;
   return choicesFromFlags({ clis: clis.join(','), scope, maestri, subagents, hooks: kitHooks, ecc: eccClis.join(','), 'ecc-hooks': hooks, 'ecc-stacks': stacks.join(','), impeccable: impeccableClis.join(','), 'impeccable-hooks': impeccableHooks }, detection);
 }

@@ -51,10 +51,11 @@ Critical areas with a higher coverage floor: <list or write "none">.
 | If the task involves | Read or use |
 |---|---|
 | Any coding task | the `risk-triage` skill |
-| High risk | the `security-surfaces` skill, only touched surfaces |
+| Any code | the `ponytail` skill, mandatory |
+| Any interface or design | the `impeccable` and `hallmark` skills, both mandatory, and `DESIGN.md` first |
+| High risk | the `security-surfaces` skill, only touched surfaces, and the `security-audit` skill |
 | Moving agents to a new model | the `model-migration` skill |
 | <Integration with service X> | `<docs/vendor/x/README.md>` |
-| <Visual interface> | <project design skill> |
 
 ## Project rules
 

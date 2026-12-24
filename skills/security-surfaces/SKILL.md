@@ -18,6 +18,8 @@ description: Surface-based security checklist for High-risk work - money and val
    | Secrets and infrastructure | `surfaces/secrets-and-infra.md` | tokens and keys, admin commands, subprocesses, downloads, dependencies, Docker, CI |
 
 3. **Contract:** copy applicable items as completion criteria. **Threat model:** only for these surfaces.
+   Load the `security-audit` skill for the method (the `required-skills` rule): guidance mode here, diff review in
+   step 4.
 4. **Review:** for each applicable item, Pass or a finding with severity (Critical, Major, Minor or Suggestion),
    `file:line`, abuse scenario and fix.
 5. **Triage:** decide according to the **Findings** section of the `risk-process` rule.

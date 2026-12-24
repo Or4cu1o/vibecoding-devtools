@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
+import { spawnSync } from "node:child_process";
 import { thirdPartyActions, detectThirdParty, fetchEcc, thirdParty } from "./third-party.mjs";
 
 function environment(t, { codex = true } = {}) {
@@ -25,9 +26,9 @@ test("Pin versions and the Claude plugin marketplaces", () => {
   assert.equal(thirdParty.ecc.version, "2.2.3");
   assert.equal(thirdParty.ecc.tag, "v2.2.3");
   assert.equal(thirdParty.ecc.repository, "https://github.com/affaan-m/ECC.git");
-  assert.equal(thirdParty.impeccable.version, "4.8.0");
+  assert.equal(thirdParty.impeccable.version, "4.13.20");
   assert.equal(thirdParty.ecc.claudeMarketplace, "https://github.com/affaan-m/ECC.git#v2.2.3");
-  assert.equal(thirdParty.impeccable.claudeMarketplace, "https://github.com/pbakaus/impeccable.git#skill-v4.8.0");
+  assert.equal(thirdParty.impeccable.claudeMarketplace, "https://github.com/pbakaus/impeccable.git#skill-v4.13.20");
 });
 
 test("Claude gets ECC as a native plugin from the pinned marketplace, in the user or project scope", (t) => {
@@ -104,13 +105,13 @@ test("Impeccable: a native plugin on Claude, grouped npx providers with telemetr
       detected({ platform: "win32" }), paths);
     const pluginScope = scope === "global" ? "user" : "project";
     assert.deepEqual(actions.filter((a) => a.cli === "claude").map((a) => a.args), [
-      ["plugin", "marketplace", "add", "https://github.com/pbakaus/impeccable.git#skill-v4.8.0", "--scope", pluginScope],
+      ["plugin", "marketplace", "add", "https://github.com/pbakaus/impeccable.git#skill-v4.13.20", "--scope", pluginScope],
       ["plugin", "install", "impeccable@impeccable", "--scope", pluginScope],
     ]);
     const npx = actions.filter((a) => a.cmd === "npx.cmd");
     assert.equal(npx.length, 2);
-    assert.deepEqual(npx[0].args, ["-y", "impeccable@4.8.0", "telemetry", "off"]);
-    assert.deepEqual(npx[1].args, ["-y", "impeccable@4.8.0", "install", "--providers=codex,antigravity",
+    assert.deepEqual(npx[0].args, ["-y", "impeccable@4.13.20", "telemetry", "off"]);
+    assert.deepEqual(npx[1].args, ["-y", "impeccable@4.13.20", "install", "--providers=codex,antigravity",
       scope === "global" ? "--global" : "--project", "-y", ...(hooks === true ? [] : ["--no-hooks"])]);
     for (const a of npx) {
       assert.equal(a.cwd, scope === "global" ? paths.home : paths.project);
@@ -201,11 +202,11 @@ test("Claude user plugins satisfy global and project requests without commands o
     assert.deepEqual(summaries.map((a) => [a.owner, a.version]), [['ecc', '2.2.3'], ['impeccable', '4.7.1']]);
     assert.ok(actions.filter((a) => a.type === 'command').every((a) => a.cli === 'agy'));
     assert.equal(actions.find((a) => a.args?.includes('install')).args[3], '--providers=antigravity');
-    assert.match(actions.warnings.join('\n'), /outdated: installed plugin 4.7.1, kit pins 4.8.0/);
+    assert.match(actions.warnings.join('\n'), /outdated: installed plugin 4.7.1, kit pins 4.13.20/);
   }
   const actions = thirdPartyActions(choices({ impeccable: { clis: ['claude'] } }), {
     plugins: { claude: { state: 'known', items: [
-      { name: 'impeccable@impeccable', scope: 'user', installed: true, version: '4.8.0' },
+      { name: 'impeccable@impeccable', scope: 'user', installed: true, version: '4.13.20' },
     ] } },
   }, paths);
   assert.equal(actions.length, 1);
@@ -235,6 +236,42 @@ test("Impeccable installs only providers without its skill and remains identical
     const smallerGroup = thirdPartyActions(choices({ scope, impeccable: { clis: ["claude", "agy"] } }), detected(), paths);
     assert.ok(smallerGroup.every((a) => a.situation === "same"));
     assert.equal(fs.readFileSync(path.join(root, locations.claude, "skills/impeccable/SKILL.md"), "utf8"), before);
+  }
+});
+
+test("An older Impeccable skill is updated and one without a version is kept", (t) => {
+  const paths = environment(t);
+  store(path.join(paths.home, ".agents/skills/impeccable/SKILL.md"), "---\nmetadata:\n  version: 4.8.0\n---\n");
+  store(path.join(paths.home, ".gemini/config/skills/impeccable/SKILL.md"), "no version");
+  const options = choices({ impeccable: { clis: ["codex", "agy"] } });
+  const install = () => thirdPartyActions(options, detected(), paths).filter((a) => a.args.includes("install"));
+  assert.deepEqual(install().map((a) => [a.args[3], a.situation]), [["--providers=codex", "update"]]);
+  store(path.join(paths.home, ".agents/skills/impeccable/SKILL.md"), `---\nversion: ${thirdParty.impeccable.version}\n---\n`);
+  assert.ok(install().every((a) => a.situation === "same"));
+});
+
+test("An outdated Claude plugin moves to the new tag only when the kit's own pin is in the settings", (t) => {
+  const url = "https://github.com/pbakaus/impeccable.git";
+  for (const [source, moves] of [[{ source: "git", url, ref: "skill-v4.8.0" }, true],
+    [{ source: "git", url }, false], [{ source: "github", repo: "pbakaus/impeccable" }, false],
+    [{ source: "git", url: "https://example.com/fork.git", ref: "skill-v4.8.0" }, false]]) {
+    const paths = environment(t);
+    const file = path.join(paths.home, ".claude", "settings.json");
+    store(file, { model: "x", extraKnownMarketplaces: { impeccable: { source } } });
+    const actions = thirdPartyActions(choices({ impeccable: { clis: ["claude"] } }), { plugins: { claude: { state: "known",
+      items: [{ name: "impeccable@impeccable", scope: "user", installed: true, version: "4.8.0" }] } } }, paths);
+    const commands = actions.filter((a) => a.type === "command");
+    assert.equal(commands.length, moves ? 3 : 0);
+    if (!moves) {
+      assert.match(actions.warnings.join("\n"), /outdated.*claude plugin update impeccable@impeccable --scope user/);
+      continue;
+    }
+    assert.ok(commands.every((a) => a.situation === "update"));
+    assert.deepEqual(commands[2].args, ["plugin", "update", "impeccable@impeccable", "--scope", "user"]);
+    const run = spawnSync(commands[0].cmd, commands[0].args, { encoding: "utf8" });
+    assert.equal(run.status, 0, run.stderr);
+    assert.deepEqual(JSON.parse(fs.readFileSync(file, "utf8")),
+      { model: "x", extraKnownMarketplaces: { impeccable: { source: { ...source, ref: `skill-v${thirdParty.impeccable.version}` } } } });
   }
 });
 

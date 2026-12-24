@@ -30,6 +30,16 @@ Source: [context-on-demand rule](../rules/context-on-demand.md).
 
 **Review date:** 2026-11-06.
 
+## Required skills
+
+Source: [required-skills rule](../rules/required-skills.md).
+
+**Problem solved:** agents skipped the design, simplicity and security skills when a change looked small, so interfaces
+came out generic and code larger than needed. **Cost accepted:** about 1k tokens once per session for code, and 8k plus
+the references each skill loads for interface work.
+
+**Review date:** 2026-12-24.
+
 ## Security surfaces
 
 Source: [security-surfaces skill](../skills/security-surfaces/SKILL.md).

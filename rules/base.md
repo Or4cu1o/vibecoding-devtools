@@ -13,8 +13,8 @@ Apply to every project and risk level. These take precedence over process rules 
   do not hand the command back to the owner to run.
 - **Dependencies:** use the repository lockfile's package manager (pnpm by default; Python via uv, never global pip).
   Check license and maintenance before adding a package.
-- **Interface design:** visual decisions belong to impeccable; web engineering rules handle quality, not visual
-  direction.
+- **Interface design:** visual decisions belong to `DESIGN.md`, through impeccable and hallmark, both mandatory (the
+  `required-skills` rule); web engineering rules handle quality, not visual direction.
 - **Verify before claiming:** run lint, typecheck and tests for what you changed, and report failures honestly. Never
   claim a check you have not observed.
 - **Delegation:** do quick work yourself, as well as work the owner assigned to you. Delegate independent work that

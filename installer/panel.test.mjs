@@ -8,7 +8,8 @@ const choices = (args, d = detection()) => choicesFromFlags(parseFlags(args), d)
 test('Without the panel the CLIs must be named: installed is not the same as used; Maestri is opt-in', () => {
   assert.equal(parseFlags([]).command, 'install');
   assert.throws(() => choices([]), /Choose the CLIs you use with --clis \(installed: claude, codex\), for example --clis claude/);
-  assert.deepEqual(choices(['--clis=claude,codex']), { clis: ['claude', 'codex'], scope: 'global', maestri: false, subagents: false, hooks: true, ecc: { clis: [], hooks: false, stacks: [] }, impeccable: { clis: [], hooks: false } });
+  assert.deepEqual(choices(['--clis=claude,codex']), { clis: ['claude', 'codex'], scope: 'global', maestri: false, subagents: false, hooks: true, ecc: { clis: [], hooks: false, stacks: [] }, impeccable: { clis: ['claude', 'codex'], hooks: false } });
+  assert.deepEqual(choices(['--clis=claude', '--impeccable=none']).impeccable.clis, []);
   assert.deepEqual(choices(['--clis=agy,agy', '--maestri']).clis, ['agy']);
   assert.equal(choices(['--clis=claude', '--maestri']).maestri, true);
   assert.deepEqual(choices(['--clis=none']).clis, []);

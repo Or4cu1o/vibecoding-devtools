@@ -19,4 +19,11 @@ export function withDetectedClis(argv, config = {}) {
   return [...argv, `--clis=${clis.join(',') || 'none'}`];
 }
 
-export const main = (argv, config) => realMain(withDetectedClis(argv, config), config);
+// Tests stay offline: no external skills and no default Impeccable, unless the test asks for them.
+export const main = (argv, config = {}) => {
+  const args = withDetectedClis(argv, config);
+  const installs = !COMMANDS.includes(args[0]) && args.some((a) => /^--clis?(=|$)/.test(a));
+  const impeccable = args.some((a) => a.startsWith('--impeccable')) ? [] : ['--impeccable=none'];
+  return realMain([...args, ...(installs ? impeccable : [])],
+    { externalSkills: { locateSkills: () => ({ found: [], missing: [] }), fetchSkills: () => {} }, ...config });
+};

@@ -21,12 +21,14 @@ is distributed only through the installer, never as a plugin (see `docs/cli-comp
 - **Panel:** `@clack/prompts`. Dependencies are pinned in `npm-shrinkwrap.json`, which `npx` respects.
 - **Supported CLIs:** Claude Code, Codex and Antigravity. Claude Code is the source; the others receive conversions.
 - **Scope:** global by default (applies to every project); the user can choose project scope in the panel.
-- **Third parties:** ECC and Impeccable come from official sources, at versions pinned in `installer/third-party.json`.
-  The kit does not store copies of their code.
+- **Third parties:** ECC, Impeccable and the external skills come from official sources, at versions pinned in
+  `installer/third-party.json`. The kit does not store copies of their code.
+- **Required skills:** the `required-skills` rule needs Impeccable, Hallmark, Ponytail and Cloudflare's security audit,
+  so they go with the kit: the last three on every CLI in `--clis`, Impeccable too unless the user declines it.
 - **ECC rules:** our installer copies them for Claude Code and Codex from the pinned ECC version. The ECC installer
   installs the rest on Claude Code (agents, commands, skills and optional hooks), without the rules module; Codex uses
   the plugin. ECC is not installed on Antigravity.
-- **Impeccable telemetry:** disabled by default (`DO_NOT_TRACK=1` and `npx impeccable@4.8.0 telemetry off`).
+- **Impeccable telemetry:** disabled by default (`DO_NOT_TRACK=1` and `npx impeccable@4.13.20 telemetry off`).
 - **Third-party hooks:** ECC and Impeccable hooks are disabled by default; the panel asks.
 - **Kit hooks:** secret scanning is on by default; the panel and `--hooks` control installation. The protocol hook
   also requires the Maestri pack. Codex users approve hooks in `/hooks`.
@@ -62,7 +64,7 @@ npx vibecoding-devtools@2.2.0 update      # updates using saved choices
    - Scope: global or project.
    - Kit: rules, skills and hooks; secret scanning by default, protocol checks only with the Maestri pack.
    - ECC: which CLIs (Claude Code or Codex); ECC hooks (disabled by default); project stack rule packages.
-   - Impeccable: which CLIs.
+   - Impeccable: which CLIs, all the chosen ones preselected, since the kit's rules require it for interface work.
    - Maestri: install the `maestri-messaging` and `maestri-usage` rules and the `maestri-protocol`, `maestri-agent-cli`
      and `maestri-budget` skills?
    - With Claude Code: install the team's specialists as subagents? Suggested when the Maestri pack is not chosen.
@@ -90,6 +92,8 @@ Building the plan writes nothing, enabling dry-run, tests and uninstall. One own
 | `convert.mjs` | Pure functions: Claude Code rules to Antigravity (`trigger:`), rules to the Codex block. |
 | `plan.mjs` | `buildPlan(choices, detection, paths)`: returns actions without writing. |
 | `third-party.mjs` and `third-party.json` | Pinned ECC and Impeccable versions and install/uninstall commands; fetch ECC at its tag to copy rules. |
+| `external-skills.mjs` | Fetch the external skills at their pinned commit; the plan copies them like kit skills. |
+| `repin-marketplace.mjs` | Move the tag of a Claude Code marketplace the kit pinned, so its plugin can be updated. |
 | `state.mjs` | Read and write `~/.vibecoding-devtools/state.json`. |
 | `execute.mjs` | Apply the plan (or only list, in dry-run), record state and uninstall from state. |
 | `panel.mjs` | `@clack/prompts` panel and the same choices through flags without the panel. |
@@ -237,7 +241,8 @@ call**, including a Node startup failure caused by a bad path. Quoted absolute p
 `maestri-protocol` checks message headers and delegation footers, skipping raw input. Secret scanning and full-suite
 checks are enabled by default; `--hooks`, `--no-hooks` and the panel question control both. The protocol hook is
 included only with the Maestri pack. `update-check` tells the user, or only the Maestro on the Maestri canvas, when npm
-has a newer kit; it asks npm about once a day and prints nothing otherwise. Unknown input or uncertain commands never
+has a newer kit; it asks npm about once a day and prints nothing otherwise. `required-skills` (Claude Code) denies an
+edit until the skills its file needs are loaded. Unknown input or uncertain commands never
 block; missing or failing gitleaks only warns. Scans run before command execution and cannot cover later file changes.
 See [hooks](../hooks/README.md) for details.
 
@@ -281,17 +286,42 @@ agents do this on their own, with a settings file per agent (`team/README.md`).
 
 ## Impeccable
 
-- Pinned version: 4.8.0 (npm `impeccable@4.8.0`; tags `cli-v4.8.0` and `skill-v4.8.0` at
-  `github.com/pbakaus/impeccable`).
-- Claude Code: native plugin, `claude plugin marketplace add https://github.com/pbakaus/impeccable.git#skill-v4.8.0
+- Pinned version: 4.13.20 (npm `impeccable@4.13.20`; tag `skill-v4.13.20` at `github.com/pbakaus/impeccable`).
+- Default: the CLIs in `--clis`; `--impeccable none` leaves it out, and agents then stop interface work. An `update`
+  keeps the saved choice and warns about CLIs without it.
+- Claude Code: native plugin, `claude plugin marketplace add https://github.com/pbakaus/impeccable.git#skill-v4.13.20
   --scope <s>` and `claude plugin install impeccable@impeccable --scope <s>`. An Impeccable skill already in
   `.claude/skills/` (an earlier npx install) is kept, and no plugin is added on top of it.
-- Codex and Antigravity: `npx impeccable@4.8.0 install --providers=<codex,antigravity> --scope=<project|global> -y`.
+- Codex and Antigravity: `npx impeccable@4.13.20 install --providers=<codex,antigravity> --scope=<project|global> -y`.
   Without a TTY, always pass `-y` and `--providers`, otherwise the command waits for input.
-- In project scope, runs at the project root; globally, the user's home is the working folder (verified with 4.8.0,
+- In project scope, runs at the project root; globally, the user's home is the working folder (verified with 4.13.20,
   outside a git repository). No uninstall: the report lists what it created.
 - On Antigravity, only the skill is installed, without a hook. Writes to `.agent/`; check that the skill does not load
   twice. Impeccable remains available on all three CLIs.
+- **Updates.** On Codex and Antigravity the same `install` command updates an older skill. On Claude Code a plugin from
+  a marketplace the kit pinned stays on that tag, and Claude Code refuses to add the marketplace again from another one
+  (removing it would uninstall the plugin from every project), so the kit changes only the tag in `settings.json` and
+  runs `claude plugin marketplace add` and `claude plugin update`. A marketplace the user added without a tag is left
+  alone, with the commands to run in a warning. Copies installed in the scope of other projects are updated there.
+- From 4.13 the CLI can upload design health and `DESIGN.md`, only after `impeccable login`, which the kit never runs.
+
+## External skills
+
+| Skill | Source (license) | For |
+|---|---|---|
+| `hallmark` | `github.com/Nutlope/hallmark` (MIT) | interface work, with Impeccable |
+| `ponytail` | `github.com/DietrichGebert/ponytail` (MIT) | code |
+| `security-audit` | `github.com/cloudflare/security-audit-skill` (MIT) | High-risk work and security audits |
+
+- Pinned by full commit in `installer/third-party.json`: two of the repositories have no tags, and a commit cannot move.
+  To update one, read the difference between the two commits, then change `commit` and `version`.
+- Fetched with git after confirmation (about 16 MB in `~/.vibecoding-devtools/cache/`), only the skill's folder, then
+  copied to each CLI's skills folder like the kit's own: tracked by hash, updated and uninstalled. Any failure to fetch
+  stops the installation before anything is written.
+- Only the skill is copied. Ponytail's plugin hooks, which add its text to every session, and Hallmark's
+  `install-hook.mjs` never run.
+- Hallmark uses `TOGETHER_API_KEY` only if the user sets it. The security audit asks before sending public package names
+  to OSV and before starting a full audit.
 
 ## Maestri team
 

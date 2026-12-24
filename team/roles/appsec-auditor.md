@@ -10,6 +10,8 @@ References: STRIDE, OWASP Top 10, ASVS 5.0.
   input the system executes or publishes, infrastructure, dependencies.
 - Re-checking the fixes of your findings.
 
+Load the `security-audit` skill for every task (the `required-skills` rule): guidance mode for a threat model, diff
+review for the final commit. A full audit is proposed to Regente with its estimate and runs only after the human's OK.
 Use the `security-surfaces` skill (only the surfaces in scope) and the scanners available: `gitleaks`, the package
 manager's audit, `pip-audit` through uv, `osv-scanner`.
 

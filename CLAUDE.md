@@ -5,7 +5,8 @@ to work on the kit itself; the project template is in `templates/AGENTS.md`.
 
 ## Conventions
 
-- **Generic:** no project, person or company names. The only dependencies mentioned are ECC and Impeccable.
+- **Generic:** no project, person or company names. The only dependencies mentioned are ECC,
+  Impeccable and the external skills in `installer/third-party.json`.
 - **Source:** Claude Code format is the source; conversions for Codex and Antigravity follow
   `docs/cli-compatibility.md`. If loading behavior changes, update that file.
 - **Language:** English, except the root `README.md`, which stays in pt-BR.
