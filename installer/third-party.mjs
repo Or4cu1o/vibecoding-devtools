@@ -102,17 +102,19 @@ export function thirdPartyActions(choices, detection = {}, paths = {}) {
   // A Claude Code plugin whose marketplace the kit pinned stays on that tag forever unless the kit moves the pin.
   const updatePinnedPlugin = (owner, plugin) => {
     const { claudeMarketplace, plugin: id, version } = thirdParty[owner];
-    const scope = plugin.scope === "project" ? "project" : "user";
+    const scope = plugin.scope ?? "user";
+    if (!["user", "project"].includes(scope)) return false;
     const file = path.join(scope === "project" ? project : home, ".claude", "settings.json");
     const [url, ref] = claudeMarketplace.split("#");
     const name = id.split("@")[1];
     if (!pinnedRef(file, name, url)) return false;
     const script = fileURLToPath(new URL("./repin-marketplace.mjs", import.meta.url));
-    const description = `${owner} in claude: update the plugin to ${version}`;
-    add(owner, "claude", process.execPath, [script, file, name, url, ref], "update", { description });
+    // Planned only while the plugin is old, so a run that failed halfway simply repeats them.
+    const extra = { idempotent: true, description: `${owner} in claude: update the plugin to ${version}` };
+    add(owner, "claude", process.execPath, [script, file, name, url, ref], "update", extra);
     add(owner, "claude", claudeCmd, ["plugin", "marketplace", "add", claudeMarketplace, "--scope", scope], "update",
-      { description });
-    add(owner, "claude", claudeCmd, ["plugin", "update", id, "--scope", scope], "update", { description });
+      extra);
+    add(owner, "claude", claudeCmd, ["plugin", "update", id, "--scope", scope], "update", extra);
     return true;
   };
   const preservePlugin = (owner, cli) => {
@@ -234,6 +236,12 @@ export function thirdPartyActions(choices, detection = {}, paths = {}) {
   return actions;
 }
 
+// Inside a git hook or alias, git exports variables that point every command at the user's repository instead of cwd.
+export function gitEnvironment(env = process.env) {
+  const repository = /^GIT_(?:DIR|WORK_TREE|INDEX_FILE|COMMON_DIR|OBJECT_DIRECTORY|ALTERNATE_OBJECT_DIRECTORIES|NAMESPACE|PREFIX|SHALLOW_FILE|GRAFT_FILE|CONFIG|CONFIG_PARAMETERS|CONFIG_COUNT)$/i;
+  return Object.fromEntries(Object.entries(env).filter(([name]) => !repository.test(name)));
+}
+
 // Explicit fetching is separate from planning; cacheDir is the installer cache directory.
 // Return paths.ecc; injected execution keeps tests offline.
 export function fetchEcc(cacheDir, { execute = spawnSync } = {}) {
@@ -241,7 +249,7 @@ export function fetchEcc(cacheDir, { execute = spawnSync } = {}) {
   const cache = path.resolve(cacheDir);
   const destination = path.join(cache, `ecc-${thirdParty.ecc.version}`);
   const run = (args, cwd) => {
-    const r = execute("git", args, { cwd, encoding: "utf8", shell: false, windowsHide: true });
+    const r = execute("git", args, { cwd, env: gitEnvironment(), encoding: "utf8", shell: false, windowsHide: true });
     if (r.error) throw r.error;
     if (r.status !== 0) throw new Error(`Failed to fetch ECC: ${r.stderr ?? r.status}`);
     return String(r.stdout ?? "").trim();

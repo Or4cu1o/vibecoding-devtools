@@ -28,22 +28,49 @@ const read = (file) => {
   catch { return null; }
 };
 
-// A skill that is not installed cannot be loaded; the rule tells the agent to stop, and the hook does not trap it.
+const json = (file) => {
+  try { return JSON.parse(read(file).replace(/^\uFEFF/, '')); }
+  catch { return null; }
+};
+
+const inside = (directory, parent) => {
+  const relative = path.relative(parent, directory);
+  return !relative.startsWith('..') && !path.isAbsolute(relative);
+};
+
+// A skill that is not installed here cannot be loaded; the rule tells the agent to stop, and the hook does not trap it.
 function installed(name, config, project) {
-  if ([config, project && path.join(project, '.claude')].some((root) => root
-    && fs.existsSync(path.join(root, 'skills', name, 'SKILL.md')))) return true;
-  try {
-    return Object.entries(JSON.parse(read(path.join(config, 'plugins', 'installed_plugins.json'))).plugins ?? {})
-      .some(([id, installs]) => id.startsWith(`${name}@`) && [installs].flat().length > 0);
-  } catch { return false; }
+  const roots = [config, path.join(project, '.claude')];
+  if (roots.some((root) => fs.existsSync(path.join(root, 'skills', name, 'SKILL.md')))) return true;
+  const enabled = Object.assign({}, ...[path.join(config, 'settings.json'), path.join(roots[1], 'settings.json'),
+    path.join(roots[1], 'settings.local.json')].map((file) => json(file)?.enabledPlugins));
+  return Object.entries(json(path.join(config, 'plugins', 'installed_plugins.json'))?.plugins ?? {})
+    .some(([id, installs]) => id.startsWith(`${name}@`) && enabled[id] !== false
+      && [installs].flat().some((entry) => !entry?.projectPath || inside(project, entry.projectPath)));
 }
 
 // Loaded with the Skill tool, typed by the user as /name, or its SKILL.md read by an agent without the Skill tool.
-// Quotes inside transcript text are escaped, so a conversation about a skill does not count as loading it.
+// A call only counts with a result that is not an error, so a denied or failed load does not.
 export function isLoaded(name, transcript) {
-  return new RegExp(`"name":"Skill","input":\\{"skill":"(?:[\\w-]+:)?${name}"`
-    + `|<command-name>/(?:[\\w-]+:)?${name}</command-name>`
-    + `|"name":"Read","input":\\{"file_path":"[^"]*[\\\\/]${name}[\\\\/]SKILL\\.md"`).test(transcript);
+  const command = new RegExp(`^\\s*(?:<command-message>[^<]*</command-message>\\s*)?<command-name>/(?:[\\w-]+:)?${name}</command-name>`);
+  const calls = new Set();
+  for (const line of transcript.split('\n')) {
+    if (!line.includes(name) && ![...calls].some((id) => line.includes(id))) continue;
+    let entry;
+    try { entry = JSON.parse(line); }
+    catch { continue; }
+    const content = entry?.message?.content;
+    if (typeof content === 'string') {
+      if (entry.type === 'user' && command.test(content)) return true;
+      continue;
+    }
+    for (const block of Array.isArray(content) ? content : []) {
+      if (block?.type === 'tool_use' && (block.name === 'Skill' ? block.input?.skill?.split(':').at(-1) === name
+        : block.name === 'Read' && new RegExp(`[\\\\/]${name}[\\\\/]SKILL\\.md$`).test(block.input?.file_path))) calls.add(block.id);
+      if (block?.type === 'tool_result' && calls.has(block.tool_use_id) && !block.is_error) return true;
+    }
+  }
+  return false;
 }
 
 function remember(marker, names) {
@@ -61,8 +88,9 @@ function remember(marker, names) {
 export async function checkRequiredSkills(input, { home = os.homedir(), env = process.env, wait = sleep } = {}) {
   const file = input?.tool_input?.file_path ?? input?.tool_input?.notebook_path;
   if (typeof file !== 'string' || typeof input.transcript_path !== 'string') return undefined;
+  const project = env.CLAUDE_PROJECT_DIR || input.cwd || process.cwd();
   const config = env.CLAUDE_CONFIG_DIR || path.join(home, '.claude');
-  const required = skillsFor(file).filter((name) => installed(name, config, env.CLAUDE_PROJECT_DIR ?? input.cwd));
+  const required = skillsFor(file).filter((name) => installed(name, config, project));
   if (!required.length) return undefined;
   // A subagent has its own context, so what its parent loaded does not count.
   const transcript = input.agent_id && !input.transcript_path.includes(`agent-${input.agent_id}`)

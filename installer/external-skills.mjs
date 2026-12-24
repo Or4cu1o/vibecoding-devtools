@@ -4,7 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { thirdParty } from './third-party.mjs';
+import { gitEnvironment, thirdParty } from './third-party.mjs';
 
 export const externalSkills = thirdParty.skills;
 
@@ -24,7 +24,7 @@ export function fetchSkills(cacheDir, { skills = externalSkills, execute = spawn
   fs.mkdirSync(cache, { recursive: true });
   for (const skill of skills) {
     const git = (args, cwd) => {
-      const r = execute('git', args, { cwd, encoding: 'utf8', shell: false, windowsHide: true });
+      const r = execute('git', args, { cwd, env: gitEnvironment(), encoding: 'utf8', shell: false, windowsHide: true });
       if (r.error) throw r.error;
       if (r.status !== 0) throw new Error(`Failed to fetch the ${skill.name} skill: ${r.stderr || r.status}`);
       return String(r.stdout ?? '').trim();
@@ -45,7 +45,10 @@ export function fetchSkills(cacheDir, { skills = externalSkills, execute = spawn
       git(['init', '--quiet'], partial);
       git(['config', 'core.autocrlf', 'false'], partial);
       git(['remote', 'add', 'origin', skill.repository], partial);
-      git(['sparse-checkout', 'set', '--no-cone', `/${skill.path}/`], partial);
+      // Written by hand: `git sparse-checkout set --no-cone` needs git 2.35.
+      git(['config', 'core.sparseCheckout', 'true'], partial);
+      fs.mkdirSync(path.join(partial, '.git', 'info'), { recursive: true });
+      fs.writeFileSync(path.join(partial, '.git', 'info', 'sparse-checkout'), `/${skill.path}/\n`);
       git(['fetch', '--quiet', '--depth', '1', '--filter=blob:none', 'origin', skill.commit], partial);
       git(['checkout', '--quiet', '--detach', skill.commit], partial);
       verify(partial);

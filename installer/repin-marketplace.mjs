@@ -3,9 +3,11 @@
 // Usage: node repin-marketplace.mjs <settings.json> <marketplace> <repository url> <ref>
 import fs from 'node:fs';
 import { randomUUID } from 'node:crypto';
+import { isDeepStrictEqual } from 'node:util';
 import { isMain } from '../hooks/lib/io.mjs';
 
-const read = (file) => JSON.parse(fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, ''));
+const parse = (text) => JSON.parse(text.replace(/^\uFEFF/, ''));
+const read = (file) => parse(fs.readFileSync(file, 'utf8'));
 const sourceOf = (settings, name) => settings?.extraKnownMarketplaces?.[name]?.source;
 
 // The ref the settings pin for this repository; null when it is missing, unpinned or comes from somewhere else.
@@ -19,11 +21,16 @@ export function pinnedRef(file, name, url) {
 export function repin(file, name, url, ref) {
   if (!pinnedRef(file, name, url)) throw new Error(`No pinned ${name} marketplace from ${url} in ${file}`);
   const target = fs.realpathSync(file);
-  const settings = read(target);
-  if (sourceOf(settings, name).ref === ref) return;
+  const text = fs.readFileSync(target, 'utf8');
+  const settings = parse(text);
+  const old = sourceOf(settings, name).ref;
+  if (old === ref) return;
   sourceOf(settings, name).ref = ref;
+  // Change only the tag, keeping the user's formatting; rewrite the file only when the tag appears elsewhere too.
+  const edited = text.replace(JSON.stringify(old), () => JSON.stringify(ref));
+  const content = isDeepStrictEqual(parse(edited), settings) ? edited : `${JSON.stringify(settings, null, 2)}\n`;
   const temporary = `${target}.${randomUUID()}.tmp`;
-  fs.writeFileSync(temporary, `${JSON.stringify(settings, null, 2)}\n`, { mode: fs.statSync(target).mode });
+  fs.writeFileSync(temporary, content, { mode: fs.statSync(target).mode });
   fs.renameSync(temporary, target);
 }
 

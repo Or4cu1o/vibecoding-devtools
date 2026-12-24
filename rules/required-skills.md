@@ -6,7 +6,7 @@ used them in another session is no exception. Load them before the first edit, o
 | Work | Skills |
 |---|---|
 | Interface: pages, screens, components, styles, layout, type, color, motion, prototypes, design system, visual review | `impeccable` **and** `hallmark` |
-| Code: writing, changing, refactoring, reviewing | `ponytail` |
+| Code: writing, changing, refactoring, reviewing its quality | `ponytail` |
 | High-risk work, a security review, or a project that needs a security audit | `security-audit` |
 
 A required skill that is missing or does not load: stop and tell the owner, since the kit's installer provides it. Never

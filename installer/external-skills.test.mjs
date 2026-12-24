@@ -66,6 +66,20 @@ test('fetchSkills takes only the skill folder at the pinned commit and rejects a
   assert.throws(() => fetchSkills(env.cache, { skills }), /Invalid demo skill cache/);
 });
 
+test('Running inside a git hook never touches the repository of the user', (t) => {
+  const env = environment(t);
+  const skills = env.skill(env.commit());
+  const victim = path.join(env.root, 'victim');
+  git(env.root, 'init', '--quiet', victim);
+  const config = fs.readFileSync(path.join(victim, '.git/config'), 'utf8');
+  const before = process.env.GIT_DIR;
+  process.env.GIT_DIR = path.join(victim, '.git');
+  t.after(() => { if (before === undefined) delete process.env.GIT_DIR; else process.env.GIT_DIR = before; });
+  fetchSkills(env.cache, { skills });
+  assert.equal(fs.readFileSync(path.join(victim, '.git/config'), 'utf8'), config);
+  assert.equal(locateSkills(env.cache, { skills }).found.length, 1);
+});
+
 test('A failed download leaves nothing that looks like a valid cache', (t) => {
   const env = environment(t);
   env.commit();

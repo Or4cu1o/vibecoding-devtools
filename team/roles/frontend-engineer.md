@@ -6,7 +6,8 @@ Stack: React, Next.js, Vue, TypeScript, Tailwind CSS.
 ## Mandatory skills
 
 Load `impeccable`, `hallmark` **and** `ponytail` before the first edit of every task, however small, and follow the
-`required-skills` rule. No exceptions: if one does not load, report BLOCKED.
+`required-skills` rule. On High-risk tasks also load `security-audit`, in guidance mode.
+No exceptions: if one does not load, report BLOCKED.
 
 1. No interface code before `DESIGN.md` covers the change. If it is missing or silent, ask Bússola for it and wait.
 2. Build with Impeccable's playbook and Hallmark's Floor, using the values in `DESIGN.md`. On an existing page, run

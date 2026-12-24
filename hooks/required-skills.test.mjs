@@ -7,7 +7,13 @@ import { fileURLToPath } from 'node:url';
 import test from 'node:test';
 import { checkRequiredSkills, isLoaded, skillsFor } from './required-skills.mjs';
 
-const line = (name, input) => `${JSON.stringify({ message: { content: [{ type: 'tool_use', id: 'x', name, input }] } })}\n`;
+let calls = 0;
+const line = (name, input, error = false) => {
+  const id = `toolu_${++calls}`;
+  return `${JSON.stringify({ type: 'assistant', message: { content: [{ type: 'tool_use', id, name, input }] } })}\n`
+    + `${JSON.stringify({ type: 'user', message: { content: [{ type: 'tool_result', tool_use_id: id, is_error: error }] } })}\n`;
+};
+const typed = (content) => `${JSON.stringify({ type: 'user', message: { content } })}\n`;
 const skill = (name) => line('Skill', { skill: name });
 
 function setup(t, { plugin = true, skills = ['hallmark', 'ponytail'] } = {}) {
@@ -50,9 +56,12 @@ test('An interface edit is denied until every skill is loaded, then allowed with
 
 test('Loading counts through the Skill tool, a typed command or reading SKILL.md, never through mere mentions', () => {
   assert.ok(isLoaded('hallmark', skill('hallmark')));
-  assert.ok(isLoaded('hallmark', '<command-name>/hallmark</command-name>'));
+  assert.ok(isLoaded('hallmark', skill('kit:hallmark')));
+  assert.ok(isLoaded('hallmark', typed('<command-message>hallmark</command-message>\n<command-name>/hallmark</command-name>')));
+  assert.ok(isLoaded('hallmark', line('Read', { file_path: 'C:\\Users\\a\\.claude\\skills\\hallmark\\SKILL.md' })));
   assert.ok(isLoaded('hallmark', line('Read', { file_path: '/root/.claude/skills/hallmark/SKILL.md' })));
-  for (const text of [skill('hallmark-lite'), 'use hallmark', line('Write', { content: skill('hallmark') }),
+  for (const text of [skill('hallmark-lite'), 'use hallmark', line('Skill', { skill: 'hallmark' }, true),
+    typed('the file says <command-name>/hallmark</command-name>'), skill('hallmark').split('\n')[0], line('Write', { content: skill('hallmark') }),
     line('Read', { file_path: '/x/hallmark/references/gates.md' })]) assert.equal(isLoaded('hallmark', text), false, text);
 });
 
@@ -77,6 +86,17 @@ test('Skills that are not installed never trap the agent, and unusable input is 
   assert.equal(await env.check('page.tsx'), undefined);
   assert.equal(await checkRequiredSkills({ tool_input: {} }, { home: env.home, env: {} }), undefined);
   assert.equal(await env.check('page.tsx', { transcript_path: undefined }), undefined);
+});
+
+test('A plugin counts only where it is installed and enabled', async (t) => {
+  const env = setup(t, { plugin: false, skills: [] });
+  const plugins = (entry) => env.write('.claude/plugins/installed_plugins.json', JSON.stringify({ plugins: { 'impeccable@x': [entry] } }));
+  plugins({ scope: 'project', projectPath: path.join(env.home, 'other') });
+  assert.equal(await env.check('page.css'), undefined);
+  plugins({ scope: 'project', projectPath: env.home });
+  assert.match(await env.check('page.css'), /`impeccable`/);
+  env.write('.claude/settings.json', JSON.stringify({ enabledPlugins: { 'impeccable@x': false } }));
+  assert.equal(await env.check('page.css'), undefined);
 });
 
 test('The hook process denies with exit 2 and a reason, and survives invalid input', (t) => {

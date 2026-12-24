@@ -257,7 +257,8 @@ test("An outdated Claude plugin moves to the new tag only when the kit's own pin
     [{ source: "git", url: "https://example.com/fork.git", ref: "skill-v4.8.0" }, false]]) {
     const paths = environment(t);
     const file = path.join(paths.home, ".claude", "settings.json");
-    store(file, { model: "x", extraKnownMarketplaces: { impeccable: { source } } });
+    const formatted = `\uFEFF${JSON.stringify({ model: "x", extraKnownMarketplaces: { impeccable: { source } } }, null, 4)}\r\n`;
+    store(file, formatted);
     const actions = thirdPartyActions(choices({ impeccable: { clis: ["claude"] } }), { plugins: { claude: { state: "known",
       items: [{ name: "impeccable@impeccable", scope: "user", installed: true, version: "4.8.0" }] } } }, paths);
     const commands = actions.filter((a) => a.type === "command");
@@ -270,8 +271,7 @@ test("An outdated Claude plugin moves to the new tag only when the kit's own pin
     assert.deepEqual(commands[2].args, ["plugin", "update", "impeccable@impeccable", "--scope", "user"]);
     const run = spawnSync(commands[0].cmd, commands[0].args, { encoding: "utf8" });
     assert.equal(run.status, 0, run.stderr);
-    assert.deepEqual(JSON.parse(fs.readFileSync(file, "utf8")),
-      { model: "x", extraKnownMarketplaces: { impeccable: { source: { ...source, ref: `skill-v${thirdParty.impeccable.version}` } } } });
+    assert.equal(fs.readFileSync(file, "utf8"), formatted.replace("skill-v4.8.0", `skill-v${thirdParty.impeccable.version}`));
   }
 });
 

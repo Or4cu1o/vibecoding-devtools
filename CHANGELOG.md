@@ -23,6 +23,8 @@ Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https
 
 - `update` now updates Impeccable. Older skills on Codex and Antigravity counted as identical, and a Claude Code plugin
   installed by the kit stayed on the tag of its first installation.
+- Downloading ECC from inside a git hook or alias could act on the user's repository: the installer now drops the
+  variables git exports there.
 
 ## [2.2.0] - 2026-12-23
 
