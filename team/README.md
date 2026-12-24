@@ -156,11 +156,11 @@ After an install, as the Maestro (Regente) or the installer:
 ## Use in a project
 
 Insert the partitura `Regente`, from the Maestri palette or as a Maestro, and let it recruit with `team --only` what
-the work needs. Without it, start a terminal with the `Team Maestro` preset and role. To place the whole team at once,
-insert `vibecoding-devtools` instead:
+the work needs. Without it, start a terminal with the `Team Maestro` preset and role.
 
 ```bash
-maestri partitura insert "Regente"
+maestri partitura insert "Regente"               # the Maestro alone, the usual start
+maestri partitura insert "vibecoding-devtools"   # the whole team at once
 ```
 
 Then fill the instance block of `Requirements` with Regente. The portal keeps the browser session of the computer

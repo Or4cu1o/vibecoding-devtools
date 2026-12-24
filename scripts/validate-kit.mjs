@@ -99,7 +99,7 @@ const partituraDir = path.join(root, "team", "partitura");
 const partituras = fs.existsSync(partituraDir)
   ? fs.readdirSync(partituraDir).map((name) => path.join(partituraDir, name)) : [];
 for (const file of partituras) {
-  if (/--settings \\?\//.test(read(file))) error(rel(file), "settings path of one machine; start it with $HOME");
+  if (/--settings [\\"']*(?:\/|[A-Za-z]:)/.test(read(file))) error(rel(file), "settings path of one machine; start it with $HOME");
 }
 for (const file of version ? [...listMarkdown(root), ...partituras] : []) {
   if (rel(file) === "CHANGELOG.md") continue;
