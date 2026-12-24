@@ -72,3 +72,18 @@ test('Validator rejects a shrinkwrap left on the previous version', (t) => {
   write('npm-shrinkwrap.json', '{"version":"2.2.0","packages":{"":{"version":"2.2.0"}}}');
   assert.equal(run().status, 0);
 });
+
+test('Validator rejects a partitura with an old pin or the settings path of one machine', (t) => {
+  const { write, run } = fixture(t);
+  write('package.json', '{"version":"1.1.0"}');
+  write('team/partitura/lead.maestripartitura',
+    String.raw`{"command":"claude --settings \/root\/a.json","prompt":"npx -y vibecoding-devtools@1.0.0 team"}`);
+  const { stderr } = run();
+  assert.match(stderr, /lead\.maestripartitura: pins vibecoding-devtools 1\.0\.0; package\.json has 1\.1\.0/);
+  assert.match(stderr, /lead\.maestripartitura: settings path of one machine/);
+  write('team/partitura/lead.maestripartitura', String.raw`{"command":"claude --settings \"\/Users\/a b\/a.json\""}`);
+  assert.match(run().stderr, /lead\.maestripartitura: settings path of one machine/);
+  write('team/partitura/lead.maestripartitura',
+    String.raw`{"command":"claude --settings $HOME\/a.json","prompt":"npx -y vibecoding-devtools@1.1.0 team"}`);
+  assert.equal(run().status, 0);
+});

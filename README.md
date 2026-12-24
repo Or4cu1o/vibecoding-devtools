@@ -16,12 +16,12 @@ instala as skills que as rules tornam obrigatórias, tudo das fontes oficiais e 
 ## Instalação
 
 ```bash
-npx vibecoding-devtools@2.3.0 install    # instala pelo painel
-npx vibecoding-devtools@2.3.0 update     # reutiliza as escolhas salvas
-npx vibecoding-devtools@2.3.0 uninstall  # remove só o que o kit instalou
+npx vibecoding-devtools@2.4.0 install    # instala pelo painel
+npx vibecoding-devtools@2.4.0 update     # reutiliza as escolhas salvas
+npx vibecoding-devtools@2.4.0 uninstall  # remove só o que o kit instalou
 ```
 
-Alternativa pelo GitHub: `npx github:Or4cu1o/vibecoding-devtools#v2.3.0 install` (aceita os mesmos comandos).
+Alternativa pelo GitHub: `npx github:Or4cu1o/vibecoding-devtools#v2.4.0 install` (aceita os mesmos comandos).
 
 Requer Node 22+ e git. O instalador detecta Claude Code, Codex e Antigravity, mostra o plano e só grava depois da
 confirmação. Use `--dry-run` para apenas conferir o plano. Detalhes no [guia do instalador](docs/installer.md).
