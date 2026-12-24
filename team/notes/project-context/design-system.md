@@ -1,6 +1,7 @@
 # Design System
 
-Owner: Bússola. Canonical: repository `DESIGN.md` (impeccable). This page only points to it.
+Owner: Bússola. Canonical: repository `DESIGN.md`, written with impeccable and applied with
+hallmark (both mandatory, the `required-skills` rule). This page only points to it.
 
 - `DESIGN.md` path:
 - Prototypes path:

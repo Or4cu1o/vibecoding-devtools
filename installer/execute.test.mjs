@@ -453,3 +453,19 @@ test('A settings file the kit hooks created leaves on uninstall even with the en
   assert.equal(uninstall(op).ok, true);
   assert.equal(fs.existsSync(settings), false);
 });
+
+test('A failed idempotent command runs again; any other pending command stays blocked', (t) => {
+  const home = fs.mkdtempSync(path.join(os.tmpdir(), 'vbd-retry-'));
+  t.after(() => fs.rmSync(home, { recursive: true, force: true }));
+  const flag = path.join(home, 'online');
+  const command = { type: 'command', owner: 'impeccable', cli: 'claude', cmd: process.execPath, version: '1.0.0',
+    args: ['-e', 'process.exit(require("node:fs").existsSync(process.argv[1]) ? 0 : 1)', flag], situation: 'update' };
+  const repeatable = { ...command, idempotent: true };
+  const blocked = { ...command, args: [...command.args, 'other'] };
+  assert.equal(execute([repeatable], { home }).ok, false);
+  assert.equal(execute([blocked], { home }).ok, false);
+  fs.writeFileSync(flag, '');
+  assert.equal(execute([repeatable], { home }).actions[0].status, 'executed');
+  assert.equal(execute([repeatable], { home }).actions[0].status, 'executed');
+  assert.match(execute([blocked], { home }).conflicts[0].reason, /Pending command/);
+});

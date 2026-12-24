@@ -131,7 +131,7 @@ function session(home, dryRun, r, work) {
       // Never repeat pending commands: disk hashes cannot prove external process effects.
       for (const item of [...state.items]) if (item.pending) {
         if (item.type === 'command') {
-          r.warnings.push({ item, reason: 'Pending command: check the third party before retrying or uninstalling' });
+          if (!item.idempotent) r.warnings.push({ item, reason: 'Pending command: check the third party before retrying or uninstalling' });
           continue;
         }
         checkPath(item.destination);
@@ -196,8 +196,8 @@ export function execute(plan, { dryRun = false, force = false, home = os.homedir
       if (action.type === 'command') {
         const item = { ...action, cwd: action.cwd ?? home };
         const previous = state.items.find((i) => identity(i) === identity(item));
-        if (previous?.pending) { conflict(action, 'Pending command; check effects before retrying'); return; }
-        if (previous && previous.version === item.version
+        if (previous?.pending && !action.idempotent) { conflict(action, 'Pending command; check effects before retrying'); return; }
+        if (previous && !action.idempotent && previous.version === item.version
           && JSON.stringify(previous.env ?? {}) === JSON.stringify(item.env ?? {})) {
           r.actions.push({ ...action, status: 'same' });
           return;

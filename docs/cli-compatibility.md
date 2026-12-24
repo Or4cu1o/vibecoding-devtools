@@ -55,7 +55,7 @@ the import, not a symbolic link).
   `trigger: glob` and `globs:`. ECC is not installed on Antigravity: no ECC commands, rules or package flattening.
 - **Codex conversion:** no rules folder. Always applicable rules enter a marked `AGENTS.md` block; large rules become
   routing table rows ("if the task involves X, read Y"), within the 32 KiB limit. ECC retains its plugin and routed
-  rules from the `common` package. Impeccable remains available on all three CLIs.
+  rules from the `common` package. Impeccable and the external skills are available on all three CLIs.
 - In Codex, "rules" (`~/.codex/rules/*.rules`, Starlark) are command policies: `prefix_rule(...)` with
   `decision="forbidden"` blocks one command at a time. Useful for hard prohibitions such as `git push --force`.
 

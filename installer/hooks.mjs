@@ -11,7 +11,7 @@ export function hookActions(choices, { home, kit, project }) {
   const root = local ? project : home;
   const directory = path.join(root, '.vibecoding-devtools', 'hooks');
   const names = ['secret-scan', 'full-suite', ...(choices.maestri ? ['maestri-protocol'] : [])];
-  const scriptPaths = ['secret-scan', 'full-suite', 'maestri-protocol', 'update-check']
+  const scriptPaths = ['secret-scan', 'full-suite', 'maestri-protocol', 'update-check', 'required-skills']
     .map((name) => path.join(directory, `${name}.mjs`));
   const actions = ['', 'lib'].flatMap((subdirectory) => fs.readdirSync(path.join(kit, 'hooks', subdirectory),
     { withFileTypes: true })
@@ -53,6 +53,8 @@ export function hookActions(choices, { home, kit, project }) {
     };
     const groups = names.map((name) => ({
       matcher: cli === 'agy' ? 'run_command' : cli === 'claude' ? 'Bash|PowerShell' : 'Bash', hooks: [handler(name)] }));
+    // Claude Code only: the check reads which skills its transcript shows as loaded.
+    if (cli === 'claude') groups.push({ matcher: 'Edit|Write|NotebookEdit', hooks: [handler('required-skills', 10)] });
     // Claude Code only, the CLI Maestros run on. A Maestro elsewhere checks in the maestri-budget survey, which spares
     // Codex users another approval in /hooks and Antigravity a hook whose failure could block.
     // The short limit also covers a DNS lookup that hangs, which the script cannot abort; the check is already cached.

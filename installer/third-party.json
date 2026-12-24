@@ -10,8 +10,34 @@
   },
   "impeccable": {
     "packageName": "impeccable",
-    "version": "4.8.0",
-    "claudeMarketplace": "https://github.com/pbakaus/impeccable.git#skill-v4.8.0",
+    "version": "4.13.20",
+    "claudeMarketplace": "https://github.com/pbakaus/impeccable.git#skill-v4.13.20",
     "plugin": "impeccable@impeccable"
-  }
+  },
+  "skills": [
+    {
+      "name": "hallmark",
+      "version": "2.0.0",
+      "license": "MIT",
+      "repository": "https://github.com/Nutlope/hallmark.git",
+      "commit": "04977e15f3dfd6ee4b74c887dac3eb52665d6c92",
+      "path": "skills/hallmark"
+    },
+    {
+      "name": "ponytail",
+      "version": "5.4.0",
+      "license": "MIT",
+      "repository": "https://github.com/DietrichGebert/ponytail.git",
+      "commit": "c01848810e995f356b91dfcf5d1d24fa8c5dda67",
+      "path": "skills/ponytail"
+    },
+    {
+      "name": "security-audit",
+      "version": null,
+      "license": "MIT",
+      "repository": "https://github.com/cloudflare/security-audit-skill.git",
+      "commit": "ff8913ca900023b4b50b7d0db54fb9c321d7d29f",
+      "path": "skills/security-audit"
+    }
+  ]
 }

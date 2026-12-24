@@ -2,6 +2,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+import { pinnedRef } from "./repin-marketplace.mjs";
 
 export const thirdParty = JSON.parse(fs.readFileSync(new URL("./third-party.json", import.meta.url), "utf8"));
 const CLIS = ["claude", "codex", "agy"];
@@ -57,16 +59,23 @@ function findPlugin(detection, cli, owner, scope) {
   return { known: true, plugin };
 }
 
-function hasImpeccableSkill(cli, root, local) {
+const older = (version, pinned) => Boolean(version)
+  && version.localeCompare(pinned, undefined, { numeric: true }) < 0;
+
+// The installed skill as { version }, null when there is none. The version comes from its frontmatter.
+function impeccableSkill(cli, root, local) {
   const directories = cli === "claude" ? [".claude"] : cli === "codex" ? [".agents"]
     : local ? [".agents", ".agent"] : [path.join(".gemini", "config")];
-  return directories.some((directory) => {
-    try { return fs.statSync(path.join(root, directory, "skills", "impeccable", "SKILL.md")).isFile(); }
-    catch (error) {
-      if (["ENOENT", "ENOTDIR"].includes(error.code)) return false;
-      throw error;
+  for (const directory of directories) {
+    try {
+      const text = fs.readFileSync(path.join(root, directory, "skills", "impeccable", "SKILL.md"), "utf8");
+      const frontmatter = text.match(/^\uFEFF?---\r?\n([\s\S]*?)\r?\n---/)?.[1] ?? "";
+      return { version: versionOf(frontmatter.match(/^\s*version:\s*(.+)$/m)?.[1]) };
+    } catch (error) {
+      if (!["ENOENT", "ENOTDIR"].includes(error.code)) throw error;
     }
-  });
+  }
+  return null;
 }
 
 // Return commands with warnings attached to the list for callers to display.
@@ -91,17 +100,38 @@ export function thirdPartyActions(choices, detection = {}, paths = {}) {
   const npx = (detection.platform ?? process.platform) === "win32" ? "npx.cmd" : "npx";
   const cwd = project ?? home;
   const codexHome = path.join(home, ".codex");
+  // A Claude Code plugin whose marketplace the kit pinned stays on that tag forever unless the kit moves the pin.
+  const updatePinnedPlugin = (owner, plugin) => {
+    const { claudeMarketplace, plugin: id, version } = thirdParty[owner];
+    const scope = plugin.scope ?? "user";
+    if (!["user", "project"].includes(scope)) return false;
+    const file = path.join(scope === "project" ? project : home, ".claude", "settings.json");
+    const [url, ref] = claudeMarketplace.split("#");
+    const name = id.split("@")[1];
+    if (!pinnedRef(file, name, url)) return false;
+    const script = fileURLToPath(new URL("./repin-marketplace.mjs", import.meta.url));
+    // Planned only while the plugin is old, so a run that failed halfway simply repeats them.
+    const extra = { idempotent: true, description: `${owner} in claude: update the plugin to ${version}` };
+    add(owner, "claude", process.execPath, [script, file, name, url, ref], "update", extra);
+    add(owner, "claude", claudeCmd, ["plugin", "marketplace", "add", claudeMarketplace, "--scope", scope], "update",
+      extra);
+    add(owner, "claude", claudeCmd, ["plugin", "update", id, "--scope", scope], "update", extra);
+    return true;
+  };
   const preservePlugin = (owner, cli) => {
     const { plugin } = findPlugin(detection, cli, owner, choices.scope);
     if (!plugin) return false;
     const version = versionOf(plugin.version);
     const pinned = thirdParty[owner].version;
-    const outdated = version && version.localeCompare(pinned, undefined, { numeric: true }) < 0;
+    const outdated = older(version, pinned);
+    if (cli === "claude" && outdated && updatePinnedPlugin(owner, plugin)) return true;
     const description = `${owner} in ${cli} already installed as a plugin (${version ?? "version unknown"}); active method preserved.`;
     actions.push({ type: "summary", owner, cli, scope: choices.scope, situation: "same",
       version, method: "plugin", description });
     actions.warnings.push(description);
-    if (outdated) actions.warnings.push(`${owner} in ${cli} is outdated: installed plugin ${version}, kit pins ${pinned}. Update through the plugin channel; no alternate installation scheduled.`);
+    if (outdated) actions.warnings.push(`${owner} in ${cli} is outdated: installed plugin ${version}, kit pins ${pinned}. Update through the plugin channel`
+      + `${cli === "claude" ? ` (claude plugin marketplace update ${thirdParty[owner].plugin.split("@")[1]}, then claude plugin update `
+        + `${thirdParty[owner].plugin} --scope ${plugin.scope ?? "user"})` : ""}; no alternate installation scheduled.`);
     return true;
   };
   const situation = (owner, cli, method) => {
@@ -174,23 +204,27 @@ export function thirdPartyActions(choices, detection = {}, paths = {}) {
     }
   }
   if (impeccableClis.includes("claude") && !preservePlugin("impeccable", "claude")) {
-    if (hasImpeccableSkill("claude", local ? project : home, local)) {
+    if (impeccableSkill("claude", local ? project : home, local)) {
       actions.warnings.push("impeccable in claude already installed through npx (its skill folder exists); active method preserved.");
     } else claudePlugin("impeccable");
   }
   if (impeccableClis.some((cli) => cli !== "claude")) {
     const packageName = `${thirdParty.impeccable.packageName}@${thirdParty.impeccable.version}`;
     const manualClis = impeccableClis.filter((cli) => cli !== "claude" && !preservePlugin("impeccable", cli));
-    const missingItems = manualClis.filter((cli) => !hasImpeccableSkill(cli, local ? project : home, local));
+    // An older skill is updated by the same install command; one without a readable version stays as it is.
+    const skills = new Map(manualClis.map((cli) => [cli, impeccableSkill(cli, local ? project : home, local)]));
+    const outdated = (cli) => older(skills.get(cli)?.version, thirdParty.impeccable.version);
+    const missingItems = manualClis.filter((cli) => !skills.get(cli) || outdated(cli));
     // Group only CLIs with matching situations to avoid reinstalling an existing provider.
     const groups = new Map();
     for (const cli of missingItems.length ? missingItems : manualClis) {
-      const state = missingItems.length ? situation("impeccable", cli, "npx") : "same";
+      const found = missingItems.length ? situation("impeccable", cli, "npx") : "same";
+      const state = found === "new" && outdated(cli) ? "update" : found;
       if (!groups.has(state)) groups.set(state, []);
       groups.get(state).push(cli);
     }
     if (!groups.size) return actions;
-    const warning = "Impeccable 4.8.0 does not support uninstalling; manually check created files before removing them.";
+    const warning = `Impeccable ${thirdParty.impeccable.version} does not support uninstalling; manually check created files before removing them.`;
     actions.warnings.push(warning);
     const extra = { cwd: local ? project : home, env: { DO_NOT_TRACK: "1" }, warning };
     const telemetryState = [...groups.keys()].every((state) => state === "same") ? "same" : "new";
@@ -203,6 +237,12 @@ export function thirdPartyActions(choices, detection = {}, paths = {}) {
   return actions;
 }
 
+// Inside a git hook or alias, git exports variables that point every command at the user's repository instead of cwd.
+export function gitEnvironment(env = process.env) {
+  const repository = /^GIT_(?:DIR|WORK_TREE|INDEX_FILE|COMMON_DIR|OBJECT_DIRECTORY|ALTERNATE_OBJECT_DIRECTORIES|NAMESPACE|PREFIX|SHALLOW_FILE|GRAFT_FILE|CONFIG|CONFIG_PARAMETERS|CONFIG_COUNT)$/i;
+  return Object.fromEntries(Object.entries(env).filter(([name]) => !repository.test(name)));
+}
+
 // Explicit fetching is separate from planning; cacheDir is the installer cache directory.
 // Return paths.ecc; injected execution keeps tests offline.
 export function fetchEcc(cacheDir, { execute = spawnSync } = {}) {
@@ -210,7 +250,7 @@ export function fetchEcc(cacheDir, { execute = spawnSync } = {}) {
   const cache = path.resolve(cacheDir);
   const destination = path.join(cache, `ecc-${thirdParty.ecc.version}`);
   const run = (args, cwd) => {
-    const r = execute("git", args, { cwd, encoding: "utf8", shell: false, windowsHide: true });
+    const r = execute("git", args, { cwd, env: gitEnvironment(), encoding: "utf8", shell: false, windowsHide: true });
     if (r.error) throw r.error;
     if (r.status !== 0) throw new Error(`Failed to fetch ECC: ${r.stderr ?? r.status}`);
     return String(r.stdout ?? "").trim();

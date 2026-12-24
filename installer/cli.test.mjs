@@ -306,7 +306,8 @@ test('Default install with --yes uses the contract and records state without a T
   assert.deepEqual(received.and.clis, ['codex']);
   assert.equal(received.paths.home, op.home);
   assert.deepEqual(received.d.installed.state.items, []);
-  assert.equal(json(op).warnings.length, 1);
+  // gitleaks missing, and Impeccable left out by the test helper.
+  assert.equal(json(op).warnings.length, 2);
   assert.equal(readState({ home: op.home }).items.length, 1);
   assert.deepEqual(readState({ home: op.home }).choices, received.and);
 });
@@ -458,6 +459,7 @@ test('Third-party integration preserves order, paths and dry-run summaries witho
   const plan = await planInstallation(choices, detection(), { home: op.home }, {
     prepareThirdParty: async () => ({ actions: [thirdPartyItem], paths: { ecc: '/cache/ecc' } }),
     planBuilder: (and, d, paths) => { assert.equal(paths.ecc, '/cache/ecc'); return op.planBuilder(); },
+    externalSkills: { locateSkills: () => ({ found: [], missing: [] }) },
   });
   assert.deepEqual([...plan], [thirdPartyItem, ...op.planBuilder()]);
   assert.deepEqual(choices, before);

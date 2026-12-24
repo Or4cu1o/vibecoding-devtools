@@ -9,6 +9,7 @@ import { execute, uninstall, START, END } from './execute.mjs';
 import { readState, hashContent } from './state.mjs';
 import { parseFlags, choicesFromFlags, panel, confirmExecution, Cancellation } from './panel.mjs';
 import * as thirdPartyApi from './third-party.mjs';
+import * as externalSkillsApi from './external-skills.mjs';
 import { jsonMergeSituation } from './json-merge.mjs';
 import { envListSituation } from './env-list.mjs';
 import { CODEX_HOOK_APPROVAL } from './hooks.mjs';
@@ -29,10 +30,11 @@ Update removes unchanged kit-owned items absent from the new plan; edited and th
 --ecc claude,codex            ECC CLIs (default: none)
 --ecc-hooks / --no-ecc-hooks  Enable or disable ECC hooks (default: disabled)
 --ecc-stacks typescript,python  Project ECC packages (default: detected stacks)
---impeccable claude,codex,agy  Impeccable CLIs (default: none)
+--impeccable claude,codex,agy  Impeccable CLIs (default: the CLIs in --clis; none: leave it out)
 --impeccable-hooks / --no-impeccable-hooks  Enable or disable Impeccable hooks (default: disabled)
 --dry-run  --yes  --force  --json  --help
-Without a cache, ECC rules are summarized without downloading; ECC is fetched only after confirmation.
+The kit also installs the skills its rules require: Hallmark, Ponytail and Cloudflare's security audit.
+Without a cache, ECC rules and these skills are summarized; they are fetched only after confirmation.
 Exit codes: 0 success; 1 something was skipped, blocked or failed; 2 usage error.`;
 
 export function formatDetection(r) {
@@ -101,13 +103,15 @@ export function summarizePlan(plan, { home, force = false } = {}) {
   return { actions, errors: preview.errors, ok: preview.errors.length === 0, warnings: [...(plan.warnings ?? []), ...preview.warnings] };
 }
 
+const cacheOf = (home) => path.join(home, '.vibecoding-devtools', 'cache');
+
 // Read-only: ECC fetching and validation wait until after confirmation.
 export function prepareThirdParty(choices, detection, paths, { thirdParty = thirdPartyApi } = {}) {
   const installed = thirdParty.detectThirdParty(paths.home, paths.project);
   const actions = thirdParty.thirdPartyActions(choices, { ...detection, thirdParty: installed }, paths);
   // Corrupt install-state never authorizes changes to commands or rules for that CLI.
   const eccClis = choices.ecc.clis.filter((cli) => !actions.some((a) => a.owner === 'ecc' && a.cli === cli && a.situation === 'conflict'));
-  const cache = path.join(paths.home, '.vibecoding-devtools', 'cache');
+  const cache = cacheOf(paths.home);
   const ecc = paths.ecc ?? path.join(cache, `ecc-${thirdPartyApi.thirdParty.ecc.version}`);
   const available = fs.existsSync(path.join(ecc, 'rules'));
   return { actions, warnings: [...new Set([...(installed.warnings ?? []), ...(actions.warnings ?? [])])],
@@ -116,18 +120,29 @@ export function prepareThirdParty(choices, detection, paths, { thirdParty = thir
     choices: { ...choices, ecc: { ...choices.ecc, clis: eccClis } } };
 }
 
-export async function planInstallation(choices, detection, paths, { prepareThirdParty: prepare, planBuilder = buildPlan, thirdParty = thirdPartyApi } = {}) {
+export async function planInstallation(choices, detection, paths, { prepareThirdParty: prepare, planBuilder = buildPlan, thirdParty = thirdPartyApi,
+  externalSkills = externalSkillsApi } = {}) {
   const prepared = prepare ? await prepare(choices, detection, paths) : prepareThirdParty(choices, detection, paths, { thirdParty });
   let selection = prepared.choices ?? choices;
   if (prepared.pendingRules) selection = { ...selection, ecc: { ...selection.ecc, clis: [] } };
-  const kitPlan = planBuilder(selection, detection, { ...paths, ...prepared.paths });
+  const { found, missing } = choices.clis.length ? externalSkills.locateSkills(cacheOf(paths.home)) : { found: [], missing: [] };
+  const kitPlan = planBuilder(selection, detection, { ...paths, ...prepared.paths, externalSkills: found });
   const plan = [...prepared.actions, ...kitPlan];
   if (prepared.pendingRules) {
     plan.push({ type: 'summary', owner: 'ecc', cli: prepared.choices.ecc.clis.join(','), situation: 'new',
       description: `Download ECC v${thirdPartyApi.thirdParty.ecc.version} and copy rules to selected CLIs (files available after download)` });
   }
-  plan.warnings = [...new Set([...(prepared.warnings ?? []), ...(prepared.actions.warnings ?? []), ...(kitPlan.warnings ?? [])])];
-  plan.preparation = prepared;
+  if (missing.length) {
+    plan.push({ type: 'summary', owner: 'kit', cli: choices.clis.join(','), situation: 'new',
+      description: `Download the skills ${missing.map((s) => `${s.name} (${s.repository} at ${s.commit.slice(0, 12)})`).join(', ')}`
+        + ' and copy them to the selected CLIs' });
+  }
+  const without = choices.clis.filter((cli) => !choices.impeccable.clis.includes(cli));
+  const impeccableWarning = without.length ? [`Impeccable is not selected for ${without.join(', ')}: agents there stop interface `
+    + `work, which requires it, unless you installed it yourself. To add it: --impeccable ${choices.clis.join(',')}.`] : [];
+  plan.warnings = [...new Set([...(prepared.warnings ?? []), ...(prepared.actions.warnings ?? []), ...(kitPlan.warnings ?? []),
+    ...impeccableWarning])];
+  plan.preparation = { ...prepared, pendingSkills: missing.map((s) => s.name) };
   return plan;
 }
 
@@ -143,9 +158,18 @@ const uniqueWarnings = (warnings) => {
   }
   return [...unique.values()];
 };
+const EXTERNAL_SKILL = 'External skill: ';
+const isExternalSkill = (a) => Boolean(a.description?.startsWith(EXTERNAL_SKILL));
 const printSummary = (summary, out) => {
   out('Summary:');
-  for (const a of summary.actions) out(`[${a.situation ?? a.status}] ${a.type} ${formatAction(a)}${a.reason ? ` — ${a.reason}` : ''}`);
+  // External skills carry hundreds of files: one line per skill, CLI and situation. Conflicts stay listed one by one.
+  const skills = new Map();
+  for (const a of summary.actions.filter((a) => isExternalSkill(a) && a.situation !== 'conflict' && !a.directory)) {
+    const key = `[${a.situation ?? a.status}] skill ${a.description.slice(EXTERNAL_SKILL.length)} in ${a.cli}`;
+    skills.set(key, (skills.get(key) ?? 0) + 1);
+  }
+  for (const [key, files] of skills) out(`${key}: ${files} files`);
+  for (const a of summary.actions.filter((a) => !isExternalSkill(a) || a.situation === 'conflict')) out(`[${a.situation ?? a.status}] ${a.type} ${formatAction(a)}${a.reason ? ` — ${a.reason}` : ''}`);
   for (const e of summary.errors) out(`Error: ${e.message}`);
   for (const a of summary.warnings ?? []) out(`Warning: ${warningText(a)}`);
 };
@@ -156,7 +180,7 @@ export async function main(argv = process.argv.slice(2), options = {}) {
   const { home = os.homedir(), cwd = process.cwd(), kit = fileURLToPath(new URL('../', import.meta.url)),
     isTTY = Boolean(process.stdin.isTTY && process.stdout.isTTY), out = console.log, err = console.error,
     detect = detectAll, choose = panel, confirm = confirmExecution, prepareThirdParty: prepare, thirdParty = thirdPartyApi,
-    planBuilder = buildPlan, apply = execute, remove = uninstall } = options;
+    externalSkills = externalSkillsApi, planBuilder = buildPlan, apply = execute, remove = uninstall } = options;
   if (argv[0] === 'team') return teamMain(argv.slice(1), { kit, out, err, home });
   let flags;
   let warnings = [];
@@ -211,8 +235,13 @@ export async function main(argv = process.argv.slice(2), options = {}) {
     detection.installed ??= { state: readState({ home }), skills: [], plugins: {} };
     const paths = { home, kit, project: choices.root ?? detection.project.root };
     const preparePlan = async () => {
-      const planned = await planInstallation(choices, detection, paths, { prepareThirdParty: prepare, planBuilder, thirdParty });
-      return flags.command === 'update' ? reconcileUpdate(planned, { home }) : planned;
+      const planned = await planInstallation(choices, detection, paths, { prepareThirdParty: prepare, planBuilder, thirdParty, externalSkills });
+      if (flags.command !== 'update') return planned;
+      const plan = reconcileUpdate(planned, { home });
+      // Until a skill is downloaded, its installed files only look dropped from the kit.
+      const pending = (a) => a.operation === 'remove' && plan.preparation.pendingSkills
+        .some((name) => path.resolve(a.destination).includes(`${path.sep}skills${path.sep}${name}${path.sep}`));
+      return Object.assign(plan.filter((a) => !pending(a)), { warnings: plan.warnings, preparation: plan.preparation });
     };
     let plan = await preparePlan();
     let summary = summarizePlan(plan, { home, force: flags.force });
@@ -226,13 +255,19 @@ export async function main(argv = process.argv.slice(2), options = {}) {
       if (!isTTY || flags.json) throw new Error('Use --yes to apply without interaction or --dry-run to preview');
       if (!await confirm()) throw new Cancellation();
     }
-    if (plan.preparation.fetchLater && summary.actions.some((a) => a.owner === 'ecc' && !['same', 'conflict'].includes(a.situation))) {
-      paths.ecc = await thirdParty.fetchEcc(plan.preparation.cache);
+    const changes = (match) => summary.actions.some((a) => match(a) && !['same', 'conflict'].includes(a.situation));
+    const eccNeeded = plan.preparation.fetchLater && changes((a) => a.owner === 'ecc');
+    const skillsNeeded = plan.preparation.pendingSkills.length > 0 || changes(isExternalSkill);
+    if (eccNeeded || skillsNeeded) {
+      if (eccNeeded) paths.ecc = await thirdParty.fetchEcc(plan.preparation.cache);
+      if (skillsNeeded) await externalSkills.fetchSkills(cacheOf(home));
       plan = await preparePlan();
       summary = summarizePlan(plan, { home, force: flags.force });
       warnings = [...new Set([...warnings, ...summary.warnings])];
       if (!flags.json) printSummary(summary, out);
-      if (!summary.ok || plan.preparation.pendingRules) throw new Error('Could not prepare ECC rules after fetching the cache');
+      if (!summary.ok || (eccNeeded && plan.preparation.pendingRules) || plan.preparation.pendingSkills.length) {
+        throw new Error('Could not prepare the ECC rules or the external skills after fetching the cache');
+      }
     }
     // Nonempty directories are already expanded; copying them again would rewrite skipped files.
     const pendingActions = summary.actions.filter((a) => a.type !== 'summary' && a.situation !== 'same' && a.situation !== 'conflict'

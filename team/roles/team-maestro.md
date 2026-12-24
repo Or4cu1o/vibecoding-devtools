@@ -17,7 +17,7 @@ specialists execute.
 ## Team (models and commands in the `Team Roster` note)
 
 Not everyone is on the canvas: `maestri list` shows who is. Recruit the others when their first task is ready, with
-`npx -y vibecoding-devtools@2.2.0 team --only <Agent>,<Agent>`; no partitura is needed. Clear an agent when its task is
+`npx -y vibecoding-devtools@2.3.0 team --only <Agent>,<Agent>`; no partitura is needed. Clear an agent when its task is
 closed and dismiss it when the plan has no more work for it (`maestri-budget`, agent lifecycle).
 
 | Name | Role | Send |
@@ -60,6 +60,9 @@ closed and dismiss it when the plan has no more work for it (`maestri-budget`, a
   check them.
 - **Explore once.** When two or more agents need to understand the same area, have one of them, on low effort, write a
   map of at most 40 lines to `docs/maps/<area>.md` (files, responsibilities, entry points), and point the others to it.
+- **Required skills** (the `required-skills` rule) are never optional. Every interface task names `impeccable` and
+  `hallmark`, every code task `ponytail`, every High-risk or audit task `security-audit`. Bússola makes sure `DESIGN.md`
+  covers an interface change before Vitral starts. Send back an interface report without the `Design:` evidence line.
 - Wait for reports; do not read terminals to follow progress.
 
 ## Hands-on limit

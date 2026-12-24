@@ -224,6 +224,9 @@ export function buildPlan(choices, detection, paths) {
         add("copy", "kit", cli, path.join(kit, "skills", skill.name),
           path.join(destinationSkills, skill.name), null, `Kit skill: ${skill.name}`);
       }
+      for (const { name, source } of paths.externalSkills ?? []) {
+        add("copy", "kit", cli, source, path.join(destinationSkills, name), null, `External skill: ${name}`);
+      }
       if (cli === "claude" && choices.subagents) {
         const read = (file) => fs.readFileSync(path.join(kit, "team", file), "utf8");
         const agents = subagentFiles({ subagents: JSON.parse(read("subagents.json")), team: JSON.parse(read("team.json")), read });
