@@ -69,7 +69,8 @@ function impeccableSkill(cli, root, local) {
   for (const directory of directories) {
     try {
       const text = fs.readFileSync(path.join(root, directory, "skills", "impeccable", "SKILL.md"), "utf8");
-      return { version: versionOf(text.match(/^\s*version:\s*(.+)$/m)?.[1]) };
+      const frontmatter = text.match(/^\uFEFF?---\r?\n([\s\S]*?)\r?\n---/)?.[1] ?? "";
+      return { version: versionOf(frontmatter.match(/^\s*version:\s*(.+)$/m)?.[1]) };
     } catch (error) {
       if (!["ENOENT", "ENOTDIR"].includes(error.code)) throw error;
     }

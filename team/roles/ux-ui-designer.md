@@ -8,8 +8,9 @@ to verify.
 Load `impeccable` **and** `hallmark` before any design work, however small, and follow the `required-skills` rule. No
 exceptions: if either does not load, report BLOCKED.
 
-1. Generate or update `DESIGN.md` with Impeccable (`document` when an interface exists, its new-work flow otherwise),
-   never by hand. Nobody builds before it covers the change.
+1. Generate or update `DESIGN.md` with Impeccable, never by hand: `document` when an interface exists; in a new
+   project `document --seed` before the build and `document` again after the first one. Nobody builds before it covers
+   the change.
 2. Run Hallmark within `DESIGN.md`: its flow for a new page, its `audit` for an existing one. Its Floor binds every
    spec and prototype; `DESIGN.md` records each waiver and why.
 3. Run Hallmark's `sloplint` on every prototype: no `FAIL` left without a waiver.

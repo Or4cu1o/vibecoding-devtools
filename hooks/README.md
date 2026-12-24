@@ -30,13 +30,13 @@ Claude Code.
 - **[Required skills](required-skills.mjs):** denies `Edit`, `Write` and `NotebookEdit` in Claude Code until the session
   loaded what the `required-skills` rule demands: `impeccable` and `hallmark` for interface files and `DESIGN.md`,
   `ponytail` for code, all three for interface code.
-  - It reads the session transcript for the skill load (Skill tool, typed `/name`, or `SKILL.md` read with `Read`); a
-    load that failed or was denied does not count. A
-    subagent has its own transcript and must load them itself.
+  - It reads the session transcript for the skill load (Skill tool, typed `/name`, or `SKILL.md` read with `Read`).
+    A load that failed or was denied does not count. A subagent has its own transcript and must load them itself.
   - Once loaded, a marker in `~/.vibecoding-devtools/loaded-skills/` avoids reading the transcript again.
   - It proves the skill was loaded, not that it was followed: the `Design:` evidence line and the reviewers cover that.
-  - Not covered: files written through the shell, which the rule forbids, skills that are not installed, where the rule
-    tells the agent to stop, and Codex and Antigravity, which depend on the rule and the role prompts.
+  - Not covered: `security-audit`, since a hook cannot know a task's risk, files written through the shell, which the
+    rule forbids, skills that are not installed, where the rule tells the agent to stop, and Codex and Antigravity,
+    which depend on the rule and the role prompts.
 
 ## Installation and registration
 

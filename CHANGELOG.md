@@ -15,7 +15,9 @@ Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https
   Sentinela, Regente and the agents that touch code have it in their prompts.
 - The installer fetches Hallmark, Ponytail and the security audit from their official repositories, pinned by full
   commit, and copies them to the skills folder of every selected CLI, tracked like the kit's own skills.
-- `required-skills` hook (Claude Code): denies an edit until the skills its file needs are loaded in the session.
+- `required-skills` hook (Claude Code): denies an edit until the design skills or Ponytail, as the file needs, are loaded
+  in the session. `security-audit`, skills that are not installed, writes through the shell and the other CLIs depend on
+  the rule and the prompts.
 
 ### Changed
 

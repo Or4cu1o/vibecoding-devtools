@@ -242,7 +242,7 @@ test("Impeccable installs only providers without its skill and remains identical
 test("An older Impeccable skill is updated and one without a version is kept", (t) => {
   const paths = environment(t);
   store(path.join(paths.home, ".agents/skills/impeccable/SKILL.md"), "---\nmetadata:\n  version: 4.8.0\n---\n");
-  store(path.join(paths.home, ".gemini/config/skills/impeccable/SKILL.md"), "no version");
+  store(path.join(paths.home, ".gemini/config/skills/impeccable/SKILL.md"), "---\nname: impeccable\n---\nversion: 1.0.0\n");
   const options = choices({ impeccable: { clis: ["codex", "agy"] } });
   const install = () => thirdPartyActions(options, detected(), paths).filter((a) => a.args.includes("install"));
   assert.deepEqual(install().map((a) => [a.args[3], a.situation]), [["--providers=codex", "update"]]);

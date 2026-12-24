@@ -37,10 +37,11 @@ confirmação. Use `--dry-run` para apenas conferir o plano. Detalhes no [guia d
 | [`team/`](team/README.md) | equipe de 13 agentes para o Maestri (roles, notas, partitura `vibecoding-devtools`), instalada com `npx vibecoding-devtools team`; sem o Maestri, os especialistas viram subagentes do Claude Code com `--subagents` |
 | [`docs/`](docs/) | instalação, compatibilidade, Maestri em máquina remota e justificativas das regras |
 
-O `secret-scan` verifica segredos com gitleaks antes de commits. O `maestri-protocol` valida mensagens e exige o pacote
-Maestri. O `full-suite` aplica um bloqueio contornável a suítes completas em repositórios com CI; para uma execução
-intencional, inclua `VIBECODING_FULL_SUITE=1` no comando. O `required-skills` nega, no Claude Code, a edição de um
-arquivo enquanto as skills obrigatórias para ele não estiverem carregadas.
+O `secret-scan` verifica segredos com gitleaks antes de commits. O `maestri-protocol` valida mensagens e exige o
+pacote Maestri. O `full-suite` aplica um bloqueio contornável a suítes completas em repositórios com CI; para uma
+execução intencional, inclua `VIBECODING_FULL_SUITE=1` no comando. O `required-skills` nega, no Claude Code, a edição
+de um arquivo de interface ou de código enquanto as skills de design e o Ponytail não estiverem carregados. O
+`security-audit`, skills não instaladas, escrita pelo shell e as outras CLIs dependem da rule e dos prompts.
 
 No escopo de projeto, os hooks são copiados para `.vibecoding-devtools/hooks/` dentro do repositório e registrados nos
 arquivos de projeto de cada CLI. Versione esses arquivos para toda a equipe receber os hooks. No Codex, cada pessoa

@@ -11,7 +11,7 @@ const CODE = ['ponytail'];
 const MARKUP = /\.(?:html?|css|s[ac]ss|less|styl)$/i;
 const COMPONENT = /\.(?:[jt]sx|vue|svelte|astro)$/i;
 const TEST = /\.(?:test|spec)\.[jt]sx$/i;
-const SOURCE = /\.(?:[cm]?[jt]s|py|go|rs|java|kts?|php|rb|swift|cs|fs|dart|c|cc|cpp|h|hpp|p[lm]|sh|bash|ps1|sql|ets)$/i;
+const SOURCE = /\.(?:[cm]?[jt]s|py|go|rs|java|kts?|php|rb|swift|cs|fs|dart|c|cc|cpp|h|hpp|p[lm]|sh|bash|ps1|sql|ets|ipynb)$/i;
 // The transcript is written asynchronously, so a skill loaded a moment ago may not be there yet.
 const TRANSCRIPT_LAG_MS = 700;
 const MARKER_AGE_MS = 7 * 24 * 60 * 60 * 1000;

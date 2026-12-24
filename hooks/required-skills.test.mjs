@@ -65,6 +65,11 @@ test('Loading counts through the Skill tool, a typed command or reading SKILL.md
     line('Read', { file_path: '/x/hallmark/references/gates.md' })]) assert.equal(isLoaded('hallmark', text), false, text);
 });
 
+test('Notebook edits count as code', async (t) => {
+  const env = setup(t);
+  assert.match(await env.check('', { tool_input: { notebook_path: path.join(env.home, 'a.ipynb') } }), /load `ponytail`/);
+});
+
 test('A skill that reaches the transcript late is seen on the second look', async (t) => {
   const env = setup(t);
   assert.equal(await env.check('server.ts', {}, { wait: async () => env.load('ponytail') }), undefined);
