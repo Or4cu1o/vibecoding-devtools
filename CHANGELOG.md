@@ -5,6 +5,8 @@ Changelog](https://keepachangelog.com/en/1.1.0/); versions follow [SemVer](https
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-24
+
 ### Added
 
 - `required-skills` rule: Impeccable and Hallmark are mandatory for every interface or design task, Ponytail for code,

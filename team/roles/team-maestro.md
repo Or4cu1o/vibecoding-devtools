@@ -17,7 +17,7 @@ specialists execute.
 ## Team (models and commands in the `Team Roster` note)
 
 Not everyone is on the canvas: `maestri list` shows who is. Recruit the others when their first task is ready, with
-`npx -y vibecoding-devtools@2.2.0 team --only <Agent>,<Agent>`; no partitura is needed. Clear an agent when its task is
+`npx -y vibecoding-devtools@2.3.0 team --only <Agent>,<Agent>`; no partitura is needed. Clear an agent when its task is
 closed and dismiss it when the plan has no more work for it (`maestri-budget`, agent lifecycle).
 
 | Name | Role | Send |
